@@ -7,8 +7,8 @@
     <title>Univers Fitness</title>
     <link rel="stylesheet" href="<?= asset('css/style.css') ?>">
     <!-- Styles jQuery UI et Tabulator -->
-    <link rel="stylesheet" href="/assets/jquery-ui/jquery-ui.min.css">
-    <link rel="stylesheet" href="/assets/tabulator/tabulator.min.css">
+    <link rel="stylesheet" href="<?= asset('assets/jquery-ui/jquery-ui.min.css') ?>">
+    <link rel="stylesheet" href="<?= asset('assets/tabulator/tabulator_midnight.min.css') ?>">
 </head>
 <body>
     <header class="navbar">
@@ -31,12 +31,13 @@
     <footer style="text-align: center; padding: 40px; color: var(--text-gray); border-top: 1px solid #222; margin-top: 60px;">
         <p>&copy; <?= date('Y') ?> Univers Fitness.</p>
     </footer>
-    <!-- 1. jQuery (indispensable pour faire tourner jQuery UI et DataTables) -->
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-
-    <!-- 2. Script jQuery UI -->
-    <script src="/assets/jquery-ui/jquery-ui.min.js"></script>
-    <!-- 3. Script Tabulator -->
-    <script type="text/javascript" src="/assets/tabulator/tabulator.min.js"></script>
+    <!-- 1. jQuery (fourni dans le zip de jQuery UI, nécessaire à jQuery UI) -->
+    <script src="<?= asset('assets/jquery-ui/external/jquery/jquery.js') ?>"></script>
+    <!-- 2. jQuery UI -->
+    <script src="<?= asset('assets/jquery-ui/jquery-ui.min.js') ?>"></script>
+    <!-- 3. Tabulator -->
+    <script src="<?= asset('assets/tabulator/tabulator.min.js') ?>"></script>
+    <!-- 4. Notre code (datepicker, etc.) -->
+    <script src="<?= asset('js/app.js') ?>"></script>
 </body>
 </html>
