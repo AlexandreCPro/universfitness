@@ -1,10 +1,17 @@
 <?php
 
 /**
- * Table `personne` : classe mère de Adherent, Admin et Employe.
- * Les classes filles partagent la même clé Id_Per.
+ * Classe mère abstraite de Adherent, Admin et Employe.
+ * Il n'y a PLUS de table `personne` : chaque classe fille a sa propre table qui
+ * contient directement les colonnes Email_Per, Tel_Per, Nom_Per, Prenom_Per, mdp_personne.
+ *
+ * Chaque classe fille doit définir :
+ *  - const TABLE  / const COL_ID  (nom de la table et de sa clé primaire)
+ *  - select()               : requête SELECT de base (colonnes qualifiées par le nom de table)
+ *  - fromRow(array)         : construit l'objet à partir d'une ligne
+ *  - champsSpecifiques()    : colonnes propres à la fille [colonne => valeur]
  */
-class Personne
+abstract class Personne
 {
     private static ?PDO $pdo = null;
 
@@ -13,33 +20,7 @@ class Personne
         return self::$pdo ??= Database::getPdo();
     }
 
-    /**
-     * Exécute $work dans une transaction : validée si $work renvoie true,
-     * annulée s'il renvoie false ou lève une exception (relancée ensuite).
-     * Si une transaction est déjà ouverte, on s'y greffe sans la fermer.
-     */
-    protected static function transaction(callable $work): bool
-    {
-        $pdo   = self::pdo();
-        $owner = !$pdo->inTransaction();
-
-        if ($owner) {
-            $pdo->beginTransaction();
-        }
-        try {
-            $ok = (bool)$work();
-        } catch (Throwable $e) {
-            if ($owner && $pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            throw $e;
-        }
-        if ($owner) {
-            $ok ? $pdo->commit() : $pdo->rollBack();
-        }
-        return $ok;
-    }
-
+    /** Valeur de la clé primaire de la table fille (Num_Adh, Num_Admin ou Num_Emp). */
     protected ?int $idPer;
     protected string $emailPer;
     protected string $telPer;
@@ -57,6 +38,12 @@ class Personne
         $this->mdpPersonne = $mdpPersonne;
     }
 
+    // ---- À fournir par les classes filles ----
+    abstract protected static function select(): string;
+    abstract protected static function fromRow(array $row): Personne;
+    abstract protected function champsSpecifiques(): array;
+
+    // ---- Getters / setters ----
     public function getIdPer(): ?int
     {
         return $this->idPer;
@@ -123,71 +110,107 @@ class Personne
         return password_verify($motDePasseClair, $this->mdpPersonne);
     }
 
-    private const SELECT = 'SELECT Id_Per, Email_Per, Tel_Per, Nom_Per, Prenom_Per, mdp_personne FROM personne';
+    // ---- Lecture (utilise TABLE / COL_ID / select() / fromRow() de la classe fille) ----
 
+    /** @return static[] */
     public static function getAll(): array
     {
-        $stmt = self::pdo()->query(self::SELECT . ' ORDER BY Id_Per DESC');
-        return array_map(fn(array $row) => self::fromRow($row), $stmt->fetchAll(PDO::FETCH_ASSOC));
+        $stmt = self::pdo()->query(static::select() . ' ORDER BY ' . static::TABLE . '.' . static::COL_ID . ' DESC');
+        return array_map(fn(array $row) => static::fromRow($row), $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
-    public static function getById(int $id): ?Personne
+    public static function getById(int $id): ?static
     {
-        $stmt = self::pdo()->prepare(self::SELECT . ' WHERE Id_Per = :id');
+        $stmt = self::pdo()->prepare(static::select() . ' WHERE ' . static::TABLE . '.' . static::COL_ID . ' = :id');
         $stmt->execute(['id' => $id]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        return $row ? self::fromRow($row) : null;
+        return $row ? static::fromRow($row) : null;
     }
 
-    public static function getByEmail(string $email): ?Personne
+    public static function getByEmail(string $email): ?static
     {
-        $stmt = self::pdo()->prepare(self::SELECT . ' WHERE Email_Per = :email');
+        $stmt = self::pdo()->prepare(static::select() . ' WHERE ' . static::TABLE . '.Email_Per = :email');
         $stmt->execute(['email' => $email]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        return $row ? self::fromRow($row) : null;
+        return $row ? static::fromRow($row) : null;
     }
 
+    // ---- Écriture ----
+
+    /** Colonnes communes + colonnes propres à la fille, prêtes pour INSERT / UPDATE. */
+    private function colonnes(): array
+    {
+        return [
+            'Email_Per'    => $this->emailPer !== '' ? $this->emailPer : null,
+            'Tel_Per'      => $this->telPer !== '' ? $this->telPer : null,
+            'Nom_Per'      => $this->nomPer,
+            'Prenom_Per'   => $this->prenomPer,
+            'mdp_personne' => $this->mdpPersonne,
+        ] + $this->champsSpecifiques();
+    }
+
+    // Une seule table => une seule requête, donc pas besoin de transaction
     public function insert(): bool
     {
-        $pdo  = self::pdo();
-        $stmt = $pdo->prepare('INSERT INTO personne (Email_Per, Tel_Per, Nom_Per, Prenom_Per, mdp_personne) VALUES (:email, :tel, :nom, :prenom, :mdp)');
-        $ok   = $stmt->execute([
-            'email'  => $this->emailPer !== '' ? $this->emailPer : null,
-            'tel'    => $this->telPer !== '' ? $this->telPer : null,
-            'nom'    => $this->nomPer,
-            'prenom' => $this->prenomPer,
-            'mdp'    => $this->mdpPersonne,
-        ]);
+        $cols = $this->colonnes();
+        $sql  = 'INSERT INTO ' . static::TABLE
+              . ' (' . implode(', ', array_keys($cols)) . ')'
+              . ' VALUES (:' . implode(', :', array_keys($cols)) . ')';
+
+        $pdo = self::pdo();
+        $ok  = $pdo->prepare($sql)->execute($cols);
         if ($ok) {
-            $this->idPer = (int)$pdo->lastInsertId();
+            $this->idPer = (int)$pdo->lastInsertId(); // Num_Adh / Num_Admin / Num_Emp
         }
         return $ok;
     }
 
     public function update(): bool
     {
-        $stmt = self::pdo()->prepare(
-            'UPDATE personne SET Email_Per = :email, Tel_Per = :tel, Nom_Per = :nom, Prenom_Per = :prenom, mdp_personne = :mdp WHERE Id_Per = :id'
-        );
-        return $stmt->execute([
-            'email'  => $this->emailPer !== '' ? $this->emailPer : null,
-            'tel'    => $this->telPer !== '' ? $this->telPer : null,
-            'nom'    => $this->nomPer,
-            'prenom' => $this->prenomPer,
-            'mdp'    => $this->mdpPersonne,
-            'id'     => $this->idPer,
-        ]);
+        $cols = $this->colonnes();
+        $set  = implode(', ', array_map(fn(string $c) => "$c = :$c", array_keys($cols)));
+        $sql  = 'UPDATE ' . static::TABLE . " SET $set WHERE " . static::COL_ID . ' = :idPer';
+
+        return self::pdo()->prepare($sql)->execute($cols + ['idPer' => $this->idPer]);
     }
 
     public function delete(): bool
     {
-        $stmt = self::pdo()->prepare('DELETE FROM personne WHERE Id_Per = :id');
-        return $stmt->execute(['id' => $this->idPer]);
+        $sql = 'DELETE FROM ' . static::TABLE . ' WHERE ' . static::COL_ID . ' = :id';
+        return self::pdo()->prepare($sql)->execute(['id' => $this->idPer]);
+    }
+
+    // ---- Validation ----
+
+    /**
+     * L'email doit être unique sur les 3 tables (adherent, administrateur, employe),
+     * en ignorant la ligne en cours de modification dans la table de la classe appelante.
+     */
+    protected static function emailPris(string $email, ?int $id): bool
+    {
+        $tables = ['adherent' => 'Num_Adh', 'administrateur' => 'Num_Admin', 'employe' => 'Num_Emp'];
+
+        foreach ($tables as $table => $colId) {
+            $sql    = "SELECT 1 FROM $table WHERE Email_Per = :email";
+            $params = ['email' => $email];
+
+            if ($table === static::TABLE && $id !== null) {
+                $sql .= " AND $colId <> :id";
+                $params['id'] = $id;
+            }
+
+            $stmt = self::pdo()->prepare($sql . ' LIMIT 1');
+            $stmt->execute($params);
+            if ($stmt->fetchColumn() !== false) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
-     * Liste des erreurs de validation (messages en français) pour les champs
-     * "personne". Tableau vide = formulaire valide.
+     * Liste des erreurs de validation (messages en français) pour les champs communs.
+     * Tableau vide = formulaire valide.
      * - Création ($id === null) : le mot de passe est obligatoire.
      * - Modification : un mot de passe vide conserve l'ancien.
      */
@@ -215,11 +238,8 @@ class Personne
         if ($email !== '') {
             if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 50) {
                 $errors[] = "L'email n'est pas valide (50 caractères maximum).";
-            } else {
-                $existant = self::getByEmail($email);
-                if ($existant !== null && $existant->getIdPer() !== $id) {
-                    $errors[] = 'Cet email est déjà utilisé par une autre personne.';
-                }
+            } elseif (static::emailPris($email, $id)) {
+                $errors[] = 'Cet email est déjà utilisé par une autre personne.';
             }
         }
 
@@ -237,7 +257,7 @@ class Personne
     }
 
     /**
-     * Valeurs "personne" nettoyées, dans l'ordre du constructeur après l'id :
+     * Valeurs communes nettoyées, dans l'ordre du constructeur après l'id :
      * [email, tel, nom, prenom, hash]. À n'appeler qu'après errors() === [].
      */
     protected static function champsPersonne(array $data, ?int $id): array
@@ -247,7 +267,7 @@ class Personne
         if ($mdp !== '') {
             $hash = password_hash($mdp, PASSWORD_DEFAULT);
         } else {
-            $hash = $id !== null ? (self::getById($id)?->getMdpPersonne() ?? '') : '';
+            $hash = $id !== null ? (static::getById($id)?->getMdpPersonne() ?? '') : '';
         }
 
         return [
@@ -257,25 +277,5 @@ class Personne
             trim($data['prenom'] ?? ''),
             $hash,
         ];
-    }
-
-    public static function fromForm(array $data, ?int $id = null): ?Personne
-    {
-        if (self::errors($data, $id) !== []) {
-            return null;
-        }
-        return new Personne($id, ...self::champsPersonne($data, $id));
-    }
-
-    private static function fromRow(array $row): Personne
-    {
-        return new Personne(
-            (int)$row['Id_Per'],
-            $row['Email_Per'] ?? '',
-            $row['Tel_Per'] ?? '',
-            $row['Nom_Per'] ?? '',
-            $row['Prenom_Per'] ?? '',
-            $row['mdp_personne'] ?? ''
-        );
     }
 }

@@ -3,31 +3,31 @@
 /** Table `adherent` : une personne qui a une inscription à la salle. */
 class Adherent extends Personne
 {
-    private int $numAdh;            // généré par la base (AUTO_INCREMENT)
+    public const TABLE  = 'adherent';
+    public const COL_ID = 'Num_Adh';   // = getIdPer() / getNumAdh()
+
     private string $dateInsAdh;     // format MySQL AAAA-MM-JJ
     private string $dateFinAdh;     // idem, '' si pas de fin
     private int $idStatutAdh;
     private string $libelleStatutAdh;
-    private ?int $idTypeAbo;
+    private int $idTypeAbo;         // NOT NULL en base
     private string $libelleTypeAbo;
 
     public function __construct(
-        ?int $idPer = null,
+        ?int $numAdh = null,
         string $emailPer = '',
         string $telPer = '',
         string $nomPer = '',
         string $prenomPer = '',
         string $mdpPersonne = '',
-        int $numAdh = 0,
         string $dateInsAdh = '',
         string $dateFinAdh = '',
         int $idStatutAdh = 0,
         string $libelleStatutAdh = '',
-        ?int $idTypeAbo = null,
+        int $idTypeAbo = 0,
         string $libelleTypeAbo = ''
     ) {
-        parent::__construct($idPer, $emailPer, $telPer, $nomPer, $prenomPer, $mdpPersonne);
-        $this->numAdh           = $numAdh;
+        parent::__construct($numAdh, $emailPer, $telPer, $nomPer, $prenomPer, $mdpPersonne);
         $this->dateInsAdh       = $dateInsAdh;
         $this->dateFinAdh       = $dateFinAdh;
         $this->idStatutAdh      = $idStatutAdh;
@@ -36,9 +36,9 @@ class Adherent extends Personne
         $this->libelleTypeAbo   = $libelleTypeAbo;
     }
 
-    public function getNumAdh(): int
+    public function getNumAdh(): ?int
     {
-        return $this->numAdh;
+        return $this->idPer;
     }
 
     public function getDateInsAdh(): string
@@ -87,12 +87,12 @@ class Adherent extends Personne
         return $this->libelleStatutAdh;
     }
 
-    public function getIdTypeAbo(): ?int
+    public function getIdTypeAbo(): int
     {
         return $this->idTypeAbo;
     }
 
-    public function setIdTypeAbo(?int $idTypeAbo): void
+    public function setIdTypeAbo(int $idTypeAbo): void
     {
         $this->idTypeAbo = $idTypeAbo;
     }
@@ -108,26 +108,24 @@ class Adherent extends Personne
         return $this->dateFinAdh !== '' && $this->dateFinAdh < date('Y-m-d');
     }
 
-    // La table adherent est liée à personne par Id_Per
-    private const SELECT_ADH = 'SELECT p.*, a.Num_Adh, a.DateIns_Adh, a.DateFin_Adh, a.Id_StatutAdh,
-                                       s.Libelle_StatutAdh, t.Id_TypeAbo, t.Libelle_TypeAbo
-                                FROM adherent a
-                                INNER JOIN personne p ON p.Id_Per = a.Id_Per
-                                LEFT JOIN statut_adherent s ON s.Id_StatutAdh = a.Id_StatutAdh
-                                LEFT JOIN type_abonnement t ON t.Id_Per = a.Id_Per';
-
-    public static function getAll(): array
+    // adherent porte directement Id_StatutAdh et Id_TypeAbo (plus de table personne)
+    protected static function select(): string
     {
-        $stmt = self::pdo()->query(self::SELECT_ADH . ' ORDER BY a.Num_Adh DESC');
-        return array_map(fn(array $row) => self::fromRowAdh($row), $stmt->fetchAll(PDO::FETCH_ASSOC));
+        return 'SELECT adherent.*, s.Libelle_StatutAdh, t.Libelle_TypeAbo
+                FROM adherent
+                LEFT JOIN statut_adherent s ON s.Id_StatutAdh = adherent.Id_StatutAdh
+                LEFT JOIN type_abonnement t ON t.Id_TypeAbo = adherent.Id_TypeAbo';
     }
 
-    public static function getById(int $id): ?Adherent
+    // Colonnes propres à adherent (les colonnes communes sont gérées par Personne)
+    protected function champsSpecifiques(): array
     {
-        $stmt = self::pdo()->prepare(self::SELECT_ADH . ' WHERE a.Id_Per = :id');
-        $stmt->execute(['id' => $id]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        return $row ? self::fromRowAdh($row) : null;
+        return [
+            'DateIns_Adh'  => $this->dateInsAdh,
+            'DateFin_Adh'  => $this->dateFinAdh !== '' ? $this->dateFinAdh : null,
+            'Id_StatutAdh' => $this->idStatutAdh,
+            'Id_TypeAbo'   => $this->idTypeAbo,
+        ];
     }
 
     public static function getStatuts(): array
@@ -144,73 +142,8 @@ class Adherent extends Personne
             ->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // Insère d'abord la personne (parent), puis la ligne adherent avec le même Id_Per
-    public function insert(): bool
-    {
-        try {
-            $ok = self::transaction(function (): bool {
-                if (!parent::insert()) {
-                    return false;
-                }
-
-                $pdo  = self::pdo();
-                $stmt = $pdo->prepare('INSERT INTO adherent (Id_Per, DateIns_Adh, DateFin_Adh, Id_StatutAdh, Id_TypeAbo) VALUES (:id, :dateIns, :dateFin, :idStatut, :idTypeAbo)');
-                $ok   = $stmt->execute([
-                    'id'        => $this->idPer,
-                    'dateIns'   => $this->dateInsAdh,
-                    'dateFin'   => $this->dateFinAdh !== '' ? $this->dateFinAdh : null,
-                    'idStatut'  => $this->idStatutAdh,
-                    'idTypeAbo' => $this->idTypeAbo,
-                ]);
-
-                if ($ok) {
-                    // Num_Adh est attribué par la base : on le relit
-                    $stmt = $pdo->prepare('SELECT Num_Adh FROM adherent WHERE Id_Per = :id');
-                    $stmt->execute(['id' => $this->idPer]);
-                    $this->numAdh = (int)$stmt->fetchColumn();
-                }
-                return $ok;
-            });
-        } catch (Throwable $e) {
-            $this->idPer = null;
-            throw $e;
-        }
-
-        if (!$ok) {
-            $this->idPer = null;
-        }
-        return $ok;
-    }
-
-    public function update(): bool
-    {
-        return self::transaction(function (): bool {
-            if (!parent::update()) {
-                return false;
-            }
-
-            $stmt = self::pdo()->prepare('UPDATE adherent SET DateIns_Adh = :dateIns, DateFin_Adh = :dateFin, Id_StatutAdh = :idStatut, Id_TypeAbo = :idTypeAbo WHERE Id_Per = :id');
-            return $stmt->execute([
-                'dateIns'   => $this->dateInsAdh,
-                'dateFin'   => $this->dateFinAdh !== '' ? $this->dateFinAdh : null,
-                'idStatut'  => $this->idStatutAdh,
-                'idTypeAbo' => $this->idTypeAbo,
-                'id'        => $this->idPer,
-            ]);
-        });
-    }
-
-    // Supprime la ligne adherent, puis la personne
-    public function delete(): bool
-    {
-        return self::transaction(function (): bool {
-            $stmt = self::pdo()->prepare('DELETE FROM adherent WHERE Id_Per = :id');
-            return $stmt->execute(['id' => $this->idPer]) && parent::delete();
-        });
-    }
-
     /**
-     * Erreurs de validation du formulaire adhérent (champs personne + champs adhérent).
+     * Erreurs de validation du formulaire adhérent (champs communs + champs adhérent).
      * Champs attendus : nom, prenom, email, tel, mdp, dateIns, dateFin, idStatut, idTypeAbo.
      */
     public static function errors(array $data, ?int $id = null): array
@@ -240,7 +173,10 @@ class Adherent extends Personne
             $errors[] = "Ce statut n'existe pas.";
         }
 
-        if ($idTypeAbo !== 0 && !in_array($idTypeAbo, array_map('intval', array_column(self::getTypesAbo(), 'Id_TypeAbo')), true)) {
+        // Id_TypeAbo est NOT NULL dans la table adherent : le type est donc obligatoire
+        if ($idTypeAbo === 0) {
+            $errors[] = "Le type d'abonnement est obligatoire.";
+        } elseif (!in_array($idTypeAbo, array_map('intval', array_column(self::getTypesAbo(), 'Id_TypeAbo')), true)) {
             $errors[] = "Ce type d'abonnement n'existe pas.";
         }
 
@@ -254,18 +190,16 @@ class Adherent extends Personne
         }
 
         $dateFinTxt = trim($data['dateFin'] ?? '');
-        $idTypeAbo  = (int)($data['idTypeAbo'] ?? 0);
 
         return new Adherent(
             $id,
             ...self::champsPersonne($data, $id),
             ...[
-                0,                                                   // Num_Adh : attribué par la base
                 self::frVersSql(trim($data['dateIns'])),
                 $dateFinTxt === '' ? '' : self::frVersSql($dateFinTxt),
                 (int)$data['idStatut'],
                 '',
-                $idTypeAbo !== 0 ? $idTypeAbo : null,
+                (int)$data['idTypeAbo'],
             ]
         );
     }
@@ -284,21 +218,20 @@ class Adherent extends Personne
         return $d ? $d->format('d-m-Y') : '';
     }
 
-    private static function fromRowAdh(array $row): Adherent
+    protected static function fromRow(array $row): Adherent
     {
         return new Adherent(
-            (int)$row['Id_Per'],
+            (int)$row['Num_Adh'],
             $row['Email_Per'] ?? '',
             $row['Tel_Per'] ?? '',
             $row['Nom_Per'] ?? '',
             $row['Prenom_Per'] ?? '',
             $row['mdp_personne'] ?? '',
-            (int)$row['Num_Adh'],
             $row['DateIns_Adh'] ?? '',
             $row['DateFin_Adh'] ?? '',
             (int)$row['Id_StatutAdh'],
             $row['Libelle_StatutAdh'] ?? '',
-            $row['Id_TypeAbo'] !== null ? (int)$row['Id_TypeAbo'] : null,
+            (int)$row['Id_TypeAbo'],
             $row['Libelle_TypeAbo'] ?? ''
         );
     }
