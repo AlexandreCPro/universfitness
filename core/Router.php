@@ -1,0 +1,58 @@
+<?php
+
+class Router
+{
+    private array $routes = [];
+    private string $route = '';
+
+    public function __construct() {}
+
+    public function run(string $url): void
+    {
+        $method = $_SERVER['REQUEST_METHOD'];
+
+        if ($method === 'POST' && array_key_exists('_method', $_POST)) {
+            $method = strtoupper($_POST['_method']);
+        }
+
+        define('ENTITY', explode('/', trim($url, '/'))[0]);
+
+        // l'action de la route = une méthode de Controller (controller.php)
+        $this->route = (array_key_exists($url, $this->routes[$method] ?? []))
+            ? $this->routes[$method][$url]->getAction()
+            : 'notFound';
+
+        $action = $this->route;
+        Controller::$action();
+    }
+
+    public function getRoute(): string
+    {
+        return $this->route;
+    }
+
+    public function get(Route $route): void
+    {
+        $this->routes['GET'][$route->getUrl()] = $route;
+    }
+
+    public function post(Route $route): void
+    {
+        $this->routes['POST'][$route->getUrl()] = $route;
+    }
+
+    public function patch(Route $route): void
+    {
+        $this->routes['PATCH'][$route->getUrl()] = $route;
+    }
+
+    public function put(Route $route): void
+    {
+        $this->routes['PUT'][$route->getUrl()] = $route;
+    }
+
+    public function delete(Route $route): void
+    {
+        $this->routes['DELETE'][$route->getUrl()] = $route;
+    }
+}
