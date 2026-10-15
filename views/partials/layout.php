@@ -40,5 +40,7 @@
     <script src="<?= asset('assets/tabulator/tabulator.min.js') ?>"></script>
     <!-- 4. Notre code (datepicker, etc.) -->
     <script src="<?= asset('js/app.js') ?>"></script>
+    <!-- 5. Autocomplétion des communes (formulaire adhérent) -->
+    <script src="<?= asset('js/commune.js') ?>"></script>
 </body>
 </html>

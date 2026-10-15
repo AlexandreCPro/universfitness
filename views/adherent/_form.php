@@ -20,6 +20,8 @@ $v = [
     'prenom'    => old('prenom',    $editing ? $item->getPrenomPer() : ''),
     'email'     => old('email',     $editing ? $item->getEmailPer() : ''),
     'tel'       => old('tel',       $editing ? $item->getTelPer() : ''),
+    'commune'   => old('commune',   $editing ? $item->getLibelleCommune() : ''),
+    'codeInsee' => old('codeInsee', $editing ? $item->getCodeInsee() : ''),
     'dateIns'   => old('dateIns',   $editing ? $item->getDateInsAdhFr() : date('d-m-Y')),
     'dateFin'   => old('dateFin',   $editing ? $item->getDateFinAdhFr() : ''),
     'idStatut'  => old('idStatut',  $editing ? (string)$item->getIdStatutAdh() : $statutDefaut),
@@ -52,6 +54,18 @@ $v = [
     <div class="form-group">
         <label for="tel">Téléphone</label>
         <input type="tel" id="tel" name="tel" value="<?= e($v['tel']) ?>" class="form-control" maxlength="15" placeholder="06 12 34 56 78">
+    </div>
+
+    <div class="form-group">
+        <label for="commune">Commune</label>
+        <div class="recherche-commune" data-url="<?= url('/commune/recherche') ?>">
+            <input type="text" id="commune" name="commune" value="<?= e($v['commune']) ?>" class="form-control"
+                   maxlength="100" autocomplete="off" placeholder="Tape au moins 3 lettres (ex. bri)"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="resultats-commune">
+            <div id="resultats-commune" class="resultats" role="listbox" hidden></div>
+        </div>
+        <input type="hidden" id="codeInsee" name="codeInsee" value="<?= e($v['codeInsee']) ?>">
+        <small id="messageCommune" class="muted" aria-live="polite"></small>
     </div>
 
     <div class="form-group">

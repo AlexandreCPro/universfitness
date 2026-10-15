@@ -12,6 +12,8 @@ class Adherent extends Personne
     private string $libelleStatutAdh;
     private int $idTypeAbo;         // NOT NULL en base
     private string $libelleTypeAbo;
+    private string $codeInsee;      // code INSEE de la commune, '' si aucune
+    private string $libelleCommune; // ex. "Brive-la-Gaillarde (19100)"
 
     public function __construct(
         ?int $numAdh = null,
@@ -25,7 +27,9 @@ class Adherent extends Personne
         int $idStatutAdh = 0,
         string $libelleStatutAdh = '',
         int $idTypeAbo = 0,
-        string $libelleTypeAbo = ''
+        string $libelleTypeAbo = '',
+        string $codeInsee = '',
+        string $libelleCommune = ''
     ) {
         parent::__construct($numAdh, $emailPer, $telPer, $nomPer, $prenomPer, $mdpPersonne);
         $this->dateInsAdh       = $dateInsAdh;
@@ -34,6 +38,8 @@ class Adherent extends Personne
         $this->libelleStatutAdh = $libelleStatutAdh;
         $this->idTypeAbo        = $idTypeAbo;
         $this->libelleTypeAbo   = $libelleTypeAbo;
+        $this->codeInsee        = $codeInsee;
+        $this->libelleCommune   = $libelleCommune;
     }
 
     public function getNumAdh(): ?int
@@ -102,6 +108,16 @@ class Adherent extends Personne
         return $this->libelleTypeAbo;
     }
 
+    public function getCodeInsee(): string
+    {
+        return $this->codeInsee;
+    }
+
+    public function getLibelleCommune(): string
+    {
+        return $this->libelleCommune;
+    }
+
     // true si la date de fin d'abonnement est dépassée
     public function isExpire(): bool
     {
@@ -111,10 +127,11 @@ class Adherent extends Personne
     // adherent porte directement Id_StatutAdh et Id_TypeAbo (plus de table personne)
     protected static function select(): string
     {
-        return 'SELECT adherent.*, s.Libelle_StatutAdh, t.Libelle_TypeAbo
+        return 'SELECT adherent.*, s.Libelle_StatutAdh, t.Libelle_TypeAbo, c.Nom_Com, c.CodePostal_Com
                 FROM adherent
                 LEFT JOIN statut_adherent s ON s.Id_StatutAdh = adherent.Id_StatutAdh
-                LEFT JOIN type_abonnement t ON t.Id_TypeAbo = adherent.Id_TypeAbo';
+                LEFT JOIN type_abonnement t ON t.Id_TypeAbo = adherent.Id_TypeAbo
+                LEFT JOIN commune c ON c.Code_Insee = adherent.Code_Insee';
     }
 
     // Colonnes propres à adherent (les colonnes communes sont gérées par Personne)
@@ -125,6 +142,7 @@ class Adherent extends Personne
             'DateFin_Adh'  => $this->dateFinAdh !== '' ? $this->dateFinAdh : null,
             'Id_StatutAdh' => $this->idStatutAdh,
             'Id_TypeAbo'   => $this->idTypeAbo,
+            'Code_Insee'   => $this->codeInsee !== '' ? $this->codeInsee : null,
         ];
     }
 
@@ -144,7 +162,8 @@ class Adherent extends Personne
 
     /**
      * Erreurs de validation du formulaire adhérent (champs communs + champs adhérent).
-     * Champs attendus : nom, prenom, email, tel, mdp, dateIns, dateFin, idStatut, idTypeAbo.
+     * Champs attendus : nom, prenom, email, tel, mdp, dateIns, dateFin, idStatut, idTypeAbo,
+     * commune (texte affiché) et codeInsee (champ caché rempli par l'autocomplétion).
      */
     public static function errors(array $data, ?int $id = null): array
     {
@@ -180,6 +199,17 @@ class Adherent extends Personne
             $errors[] = "Ce type d'abonnement n'existe pas.";
         }
 
+
+        // La commune est facultative, mais si on a tapé du texte il faut l'avoir choisie dans la liste
+        $communeTxt = trim($data['commune'] ?? '');
+        $codeInsee  = trim($data['codeInsee'] ?? '');
+
+        if ($communeTxt !== '' && $codeInsee === '') {
+            $errors[] = 'Choisis la commune dans la liste proposée.';
+        } elseif ($codeInsee !== '' && !Commune::existe($codeInsee)) {
+            $errors[] = "Cette commune n'existe pas.";
+        }
+
         return $errors;
     }
 
@@ -200,6 +230,8 @@ class Adherent extends Personne
                 (int)$data['idStatut'],
                 '',
                 (int)$data['idTypeAbo'],
+                '',
+                trim($data['codeInsee'] ?? ''),
             ]
         );
     }
@@ -232,7 +264,9 @@ class Adherent extends Personne
             (int)$row['Id_StatutAdh'],
             $row['Libelle_StatutAdh'] ?? '',
             (int)$row['Id_TypeAbo'],
-            $row['Libelle_TypeAbo'] ?? ''
+            $row['Libelle_TypeAbo'] ?? '',
+            $row['Code_Insee'] ?? '',
+            isset($row['Nom_Com']) ? $row['Nom_Com'] . ' (' . $row['CodePostal_Com'] . ')' : ''
         );
     }
 }

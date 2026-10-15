@@ -109,6 +109,24 @@ class Controller
         redirect('/' . ENTITY);
     }
 
+    // Appelé par l'autocomplétion : /commune/recherche?q=bri  =>  JSON (comme recherche_clients.php du prof)
+    public static function rechercheCommune(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        $recherche = trim($_GET['q'] ?? '');
+
+
+        // Moins de 3 lettres : trop de résultats, on ne cherche pas
+        if (mb_strlen($recherche) < 3) {
+            echo json_encode([]);
+            return;
+        }
+
+
+        echo json_encode(Commune::rechercher($recherche), JSON_UNESCAPED_UNICODE);
+    }
+
     public static function notFound(): void
     {
         http_response_code(404);

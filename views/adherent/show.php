@@ -12,6 +12,7 @@
         <dl class="details">
             <dt>Email</dt><dd><?= e($item->getEmailPer()) ?: '—' ?></dd>
             <dt>Téléphone</dt><dd><?= e($item->getTelPer()) ?: '—' ?></dd>
+            <dt>Commune</dt><dd><?= e($item->getLibelleCommune()) ?: '—' ?></dd>
             <dt>Abonnement</dt><dd><?= e($item->getLibelleTypeAbo()) ?: '—' ?></dd>
             <dt>Inscription</dt><dd><?= e($item->getDateInsAdhFr()) ?: '—' ?></dd>
             <dt>Fin d'abonnement</dt><dd class="<?= $item->isExpire() ? 'txt-off' : '' ?>"><?= e($item->getDateFinAdhFr()) ?: '—' ?><?= $item->isExpire() ? ' (dépassée)' : '' ?></dd>

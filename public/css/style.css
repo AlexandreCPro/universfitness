@@ -203,3 +203,17 @@ h2 { margin: 0; }
 .tabulator .tabulator-footer .tabulator-page { background: #141414; color: var(--text-white); border: 1px solid #333; }
 .tabulator .tabulator-footer .tabulator-page.active { background: var(--neon-green); color: #000; border-color: var(--neon-green); }
 .tabulator .tabulator-footer .tabulator-page:disabled { opacity: .4; }
+
+/* --- Autocomplétion des communes --- */
+.recherche-commune { position: relative; }
+.resultats {
+    position: absolute; top: 100%; left: 0; right: 0; z-index: 20;
+    max-height: 320px; overflow-y: auto;
+    background: var(--card-bg);
+    border: 1px solid var(--neon-green); border-top: none; border-radius: 0 0 4px 4px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+}
+.resultats[hidden] { display: none; }
+.resultats .item { padding: 10px 14px; cursor: pointer; border-left: 3px solid transparent; }
+.resultats .item:hover, .resultats .item.actif { background: #1f1f1f; border-left-color: var(--neon-green); }
+.resultats .ville { color: var(--text-gray); font-size: 0.85rem; margin-top: 2px; }

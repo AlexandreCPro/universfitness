@@ -14,4 +14,7 @@ foreach ($entities as $e) {
     $router->delete(new Route("/$e/destroy", 'delete'));
 }
 
+// Autocomplétion des communes (renvoie du JSON)
+$router->get(new Route('/commune/recherche', 'rechercheCommune'));
+
 $router->get(new Route('/404', 'notFound'));
