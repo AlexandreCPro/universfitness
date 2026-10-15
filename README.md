@@ -4,7 +4,7 @@ Application PHP (MVC léger, sans framework) + MariaDB/MySQL.
 
 ## Installation (XAMPP)
 1. Créer la base : phpMyAdmin > Importer > `database/univers_fitness.sql` (base vide).
-   - Base déjà existante : importer **`database/migration_mcd.sql`** à la place (aucune donnée perdue).
+   - Base déjà existante (ancienne structure avec une table `personne`) : la supprimer et la recréer vide avant d'importer. Il n'y a plus de table `personne` : ses champs sont dans `adherent`, `administrateur` et `employe`.
 2. Identifiants de connexion : `models/Database.php`.
 3. Ouvrir `http://localhost/universfitness/public/index.php/adherent`.
 
