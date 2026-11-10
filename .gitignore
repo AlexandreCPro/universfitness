@@ -1,0 +1,13 @@
+# Variables d'environnement
+.env
+.env.*
+
+# IntelliJ / PhpStorm
+.idea/
+
+# Dépendances
+/vendor/
+node_modules/
+
+# Fichiers temporaires
+*.log
