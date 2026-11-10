@@ -28,7 +28,11 @@ function truncate(string $text, int $length = 150): string
 
 function url(string $path = '/'): string
 {
+<<<<<<< HEAD
     return str_replace('/index.php', '', $_SERVER['SCRIPT_NAME']) . $path;
+=======
+    return $_SERVER['SCRIPT_NAME'] . $path;
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
 }
 
 function asset(string $path): string
@@ -55,6 +59,7 @@ function pullFlash(): array
     unset($_SESSION['flash']);
     return $messages;
 }
+<<<<<<< HEAD
 
 // Mémorise la saisie du formulaire pour la réafficher après une erreur (jamais le mot de passe)
 function flashOld(array $data): void
@@ -102,3 +107,5 @@ function badgeClass(string $libelle): string
         default    => 'badge-neutral',
     };
 }
+=======
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2

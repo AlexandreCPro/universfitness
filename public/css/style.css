@@ -27,8 +27,11 @@ body {
     font-weight: 900;
     font-size: 1.8rem;
     letter-spacing: 2px;
+<<<<<<< HEAD
     color: var(--text-white);
     text-decoration: none;
+=======
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
 }
 
 .navbar nav a {
@@ -121,6 +124,7 @@ button.btn-delete { background: none; border: none; cursor: pointer; font-size: 
 .alert { padding: 12px 20px; border-radius: 4px; margin-bottom: 20px; border: 1px solid #333; background: var(--card-bg); }
 .alert-success { border-color: var(--neon-green); color: var(--neon-green); }
 .alert-error { border-color: #ff4444; color: #ff4444; }
+<<<<<<< HEAD
 
 /* --- Page adhérents --- */
 h2 { margin: 0; }
@@ -219,3 +223,5 @@ h2 { margin: 0; }
 .resultats .item { padding: 10px 14px; cursor: pointer; border-left: 3px solid transparent; }
 .resultats .item:hover, .resultats .item.actif { background: #1f1f1f; border-left-color: var(--neon-green); }
 .resultats .ville { color: var(--text-gray); font-size: 0.85rem; margin-top: 2px; }
+=======
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2

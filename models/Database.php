@@ -1,13 +1,17 @@
 <?php
 
+<<<<<<< HEAD
 use Dotenv\Dotenv;
 
+=======
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
 class Database
 {
     private static ?PDO $pdo = null;
 
     public static function getPdo(): PDO
     {
+<<<<<<< HEAD
         if (self::$pdo !== null) {
             return self::$pdo;
         }
@@ -30,3 +34,16 @@ class Database
         return self::$pdo;
     }
 }
+=======
+        if (is_null(self::$pdo)) {
+            self::$pdo = new PDO(
+                'mysql:host=localhost;dbname=univers_fitness;charset=utf8mb4',
+                'root',
+                '',
+                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+            );
+        }
+        return self::$pdo;
+    }
+}
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2

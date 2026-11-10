@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 -- ============================================================
 -- Univers Fitness : schéma de la base `univers_fitness`
 -- Héritage de Personne (XT) : la table `personne` n'existe plus.
@@ -7,12 +8,18 @@
 -- À importer sur une base VIDE (phpMyAdmin > Importer).
 -- ============================================================
 
+=======
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
 -- phpMyAdmin SQL Dump
 -- version 5.2.1
 -- https://www.phpmyadmin.net/
 --
 -- Hôte : 127.0.0.1
+<<<<<<< HEAD
 -- Généré le : mar. 13 oct. 2026 à 16:57
+=======
+-- Généré le : lun. 05 oct. 2026 à 15:17
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
 -- Version du serveur : 10.4.32-MariaDB
 -- Version de PHP : 8.2.12
 
@@ -42,6 +49,7 @@ CREATE TABLE `activite` (
   `Capacite_Act` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+<<<<<<< HEAD
 --
 -- Déchargement des données de la table `activite`
 --
@@ -49,6 +57,8 @@ CREATE TABLE `activite` (
 INSERT INTO `activite` (`Id_Act`, `Nom_Act`, `Capacite_Act`) VALUES
 (6, 'test', 1);
 
+=======
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
 -- --------------------------------------------------------
 
 --
@@ -56,6 +66,7 @@ INSERT INTO `activite` (`Id_Act`, `Nom_Act`, `Capacite_Act`) VALUES
 --
 
 CREATE TABLE `adherent` (
+<<<<<<< HEAD
   `Num_Adh` int(11) NOT NULL,
   `Email_Per` varchar(50) DEFAULT NULL,
   `Tel_Per` varchar(15) DEFAULT NULL,
@@ -66,6 +77,13 @@ CREATE TABLE `adherent` (
   `DateFin_Adh` date DEFAULT NULL,
   `Id_StatutAdh` int(11) NOT NULL,
   `Id_TypeAbo` int(11) NOT NULL
+=======
+  `Id_Per` int(11) NOT NULL,
+  `Num_Adh` int(11) NOT NULL,
+  `DateIns_Adh` date DEFAULT NULL,
+  `DateFin_Adh` date DEFAULT NULL,
+  `Id_StatutAdh` int(11) NOT NULL
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -75,12 +93,17 @@ CREATE TABLE `adherent` (
 --
 
 CREATE TABLE `administrateur` (
+<<<<<<< HEAD
   `Num_Admin` int(11) NOT NULL,
   `Email_Per` varchar(50) DEFAULT NULL,
   `Tel_Per` varchar(15) DEFAULT NULL,
   `Nom_Per` varchar(50) DEFAULT NULL,
   `Prenom_Per` varchar(50) DEFAULT NULL,
   `mdp_personne` varchar(255) DEFAULT NULL,
+=======
+  `Id_Per` int(11) NOT NULL,
+  `Num_Admin` int(11) NOT NULL,
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
   `Id_RoleStaff` int(11) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -115,12 +138,17 @@ CREATE TABLE `creneau` (
 --
 
 CREATE TABLE `employe` (
+<<<<<<< HEAD
   `Num_Emp` int(11) NOT NULL,
   `Email_Per` varchar(50) DEFAULT NULL,
   `Tel_Per` varchar(15) DEFAULT NULL,
   `Nom_Per` varchar(50) DEFAULT NULL,
   `Prenom_Per` varchar(50) DEFAULT NULL,
   `mdp_personne` varchar(255) DEFAULT NULL,
+=======
+  `Id_Per` int(11) NOT NULL,
+  `Num_Emp` int(11) NOT NULL,
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
   `Id_RoleStaff` int(11) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -197,7 +225,26 @@ CREATE TABLE `offre` (
   `Id_Offre` int(11) NOT NULL,
   `Lib_Offre` varchar(50) DEFAULT NULL,
   `Id_TypeAbo` int(11) DEFAULT NULL,
+<<<<<<< HEAD
   `Num_Admin` int(11) NOT NULL
+=======
+  `Id_Per` int(11) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `personne`
+--
+
+CREATE TABLE `personne` (
+  `Id_Per` int(11) NOT NULL,
+  `Email_Per` varchar(50) DEFAULT NULL,
+  `Tel_Per` varchar(15) DEFAULT NULL,
+  `Nom_Per` varchar(50) DEFAULT NULL,
+  `Prenom_Per` varchar(50) DEFAULT NULL,
+  `mdp_personne` varchar(255) DEFAULT NULL
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -207,8 +254,13 @@ CREATE TABLE `offre` (
 --
 
 CREATE TABLE `prevoit` (
+<<<<<<< HEAD
   `Id_Res` int(11) NOT NULL,
   `Num_Adh` int(11) NOT NULL
+=======
+  `Id_Per` int(11) NOT NULL,
+  `Id_Res` int(11) NOT NULL
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -294,7 +346,12 @@ CREATE TABLE `statut_reservation` (
 CREATE TABLE `type_abonnement` (
   `Id_TypeAbo` int(11) NOT NULL,
   `Libelle_TypeAbo` varchar(50) DEFAULT NULL,
+<<<<<<< HEAD
   `Id_PrixAbo` int(11) NOT NULL
+=======
+  `Id_PrixAbo` int(11) NOT NULL,
+  `Id_Per` int(11) NOT NULL
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -311,15 +368,26 @@ ALTER TABLE `activite`
 -- Index pour la table `adherent`
 --
 ALTER TABLE `adherent`
+<<<<<<< HEAD
   ADD PRIMARY KEY (`Num_Adh`),
   ADD KEY `Id_StatutAdh` (`Id_StatutAdh`),
   ADD KEY `adherent_ibfk_3` (`Id_TypeAbo`);
+=======
+  ADD PRIMARY KEY (`Id_Per`),
+  ADD UNIQUE KEY `Num_Adh` (`Num_Adh`),
+  ADD KEY `Id_StatutAdh` (`Id_StatutAdh`);
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
 
 --
 -- Index pour la table `administrateur`
 --
 ALTER TABLE `administrateur`
+<<<<<<< HEAD
   ADD PRIMARY KEY (`Num_Admin`),
+=======
+  ADD PRIMARY KEY (`Id_Per`),
+  ADD UNIQUE KEY `Num_Admin` (`Num_Admin`),
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
   ADD KEY `Id_RoleStaff` (`Id_RoleStaff`);
 
 --
@@ -341,7 +409,12 @@ ALTER TABLE `creneau`
 -- Index pour la table `employe`
 --
 ALTER TABLE `employe`
+<<<<<<< HEAD
   ADD PRIMARY KEY (`Num_Emp`),
+=======
+  ADD PRIMARY KEY (`Id_Per`),
+  ADD UNIQUE KEY `Num_Emp` (`Num_Emp`),
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
   ADD KEY `Id_RoleStaff` (`Id_RoleStaff`);
 
 --
@@ -385,13 +458,27 @@ ALTER TABLE `modele`
 ALTER TABLE `offre`
   ADD PRIMARY KEY (`Id_Offre`),
   ADD KEY `Id_TypeAbo` (`Id_TypeAbo`),
+<<<<<<< HEAD
   ADD KEY `offre_ibfk_2` (`Num_Admin`);
+=======
+  ADD KEY `Id_Per` (`Id_Per`);
+
+--
+-- Index pour la table `personne`
+--
+ALTER TABLE `personne`
+  ADD PRIMARY KEY (`Id_Per`);
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
 
 --
 -- Index pour la table `prevoit`
 --
 ALTER TABLE `prevoit`
+<<<<<<< HEAD
   ADD PRIMARY KEY (`Num_Adh`,`Id_Res`),
+=======
+  ADD PRIMARY KEY (`Id_Per`,`Id_Res`),
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
   ADD KEY `Id_Res` (`Id_Res`);
 
 --
@@ -439,7 +526,12 @@ ALTER TABLE `statut_reservation`
 --
 ALTER TABLE `type_abonnement`
   ADD PRIMARY KEY (`Id_TypeAbo`),
+<<<<<<< HEAD
   ADD KEY `Id_PrixAbo` (`Id_PrixAbo`);
+=======
+  ADD KEY `Id_PrixAbo` (`Id_PrixAbo`),
+  ADD KEY `Id_Per` (`Id_Per`);
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
 
 --
 -- AUTO_INCREMENT pour les tables déchargées
@@ -449,7 +541,11 @@ ALTER TABLE `type_abonnement`
 -- AUTO_INCREMENT pour la table `activite`
 --
 ALTER TABLE `activite`
+<<<<<<< HEAD
   MODIFY `Id_Act` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+=======
+  MODIFY `Id_Act` int(11) NOT NULL AUTO_INCREMENT;
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
 
 --
 -- AUTO_INCREMENT pour la table `adherent`
@@ -518,6 +614,15 @@ ALTER TABLE `offre`
   MODIFY `Id_Offre` int(11) NOT NULL AUTO_INCREMENT;
 
 --
+<<<<<<< HEAD
+=======
+-- AUTO_INCREMENT pour la table `personne`
+--
+ALTER TABLE `personne`
+  MODIFY `Id_Per` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
 -- AUTO_INCREMENT pour la table `prix_abonnement`
 --
 ALTER TABLE `prix_abonnement`
@@ -567,13 +672,22 @@ ALTER TABLE `type_abonnement`
 -- Contraintes pour la table `adherent`
 --
 ALTER TABLE `adherent`
+<<<<<<< HEAD
   ADD CONSTRAINT `adherent_ibfk_2` FOREIGN KEY (`Id_StatutAdh`) REFERENCES `statut_adherent` (`Id_StatutAdh`),
   ADD CONSTRAINT `adherent_ibfk_3` FOREIGN KEY (`Id_TypeAbo`) REFERENCES `type_abonnement` (`Id_TypeAbo`);
+=======
+  ADD CONSTRAINT `adherent_ibfk_1` FOREIGN KEY (`Id_Per`) REFERENCES `personne` (`Id_Per`),
+  ADD CONSTRAINT `adherent_ibfk_2` FOREIGN KEY (`Id_StatutAdh`) REFERENCES `statut_adherent` (`Id_StatutAdh`);
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
 
 --
 -- Contraintes pour la table `administrateur`
 --
 ALTER TABLE `administrateur`
+<<<<<<< HEAD
+=======
+  ADD CONSTRAINT `administrateur_ibfk_1` FOREIGN KEY (`Id_Per`) REFERENCES `personne` (`Id_Per`),
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
   ADD CONSTRAINT `administrateur_ibfk_2` FOREIGN KEY (`Id_RoleStaff`) REFERENCES `role_staff` (`Id_RoleStaff`);
 
 --
@@ -588,6 +702,10 @@ ALTER TABLE `creneau`
 -- Contraintes pour la table `employe`
 --
 ALTER TABLE `employe`
+<<<<<<< HEAD
+=======
+  ADD CONSTRAINT `employe_ibfk_1` FOREIGN KEY (`Id_Per`) REFERENCES `personne` (`Id_Per`),
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
   ADD CONSTRAINT `employe_ibfk_2` FOREIGN KEY (`Id_RoleStaff`) REFERENCES `role_staff` (`Id_RoleStaff`);
 
 --
@@ -605,13 +723,21 @@ ALTER TABLE `materiel`
 --
 ALTER TABLE `offre`
   ADD CONSTRAINT `offre_ibfk_1` FOREIGN KEY (`Id_TypeAbo`) REFERENCES `type_abonnement` (`Id_TypeAbo`),
+<<<<<<< HEAD
   ADD CONSTRAINT `offre_ibfk_2` FOREIGN KEY (`Num_Admin`) REFERENCES `administrateur` (`Num_Admin`);
+=======
+  ADD CONSTRAINT `offre_ibfk_2` FOREIGN KEY (`Id_Per`) REFERENCES `administrateur` (`Id_Per`);
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
 
 --
 -- Contraintes pour la table `prevoit`
 --
 ALTER TABLE `prevoit`
+<<<<<<< HEAD
   ADD CONSTRAINT `prevoit_ibfk_1` FOREIGN KEY (`Num_Adh`) REFERENCES `adherent` (`Num_Adh`),
+=======
+  ADD CONSTRAINT `prevoit_ibfk_1` FOREIGN KEY (`Id_Per`) REFERENCES `adherent` (`Id_Per`),
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
   ADD CONSTRAINT `prevoit_ibfk_2` FOREIGN KEY (`Id_Res`) REFERENCES `reservation` (`Id_Res`);
 
 --
@@ -637,6 +763,7 @@ ALTER TABLE `salle`
 -- Contraintes pour la table `type_abonnement`
 --
 ALTER TABLE `type_abonnement`
+<<<<<<< HEAD
   ADD CONSTRAINT `type_abonnement_ibfk_1` FOREIGN KEY (`Id_PrixAbo`) REFERENCES `prix_abonnement` (`Id_PrixAbo`);
 
 --
@@ -659,6 +786,10 @@ INSERT INTO `type_abonnement` (`Id_TypeAbo`, `Libelle_TypeAbo`, `Id_PrixAbo`) VA
 (2, 'Trimestriel', 2),
 (3, 'Annuel', 3);
 
+=======
+  ADD CONSTRAINT `type_abonnement_ibfk_1` FOREIGN KEY (`Id_PrixAbo`) REFERENCES `prix_abonnement` (`Id_PrixAbo`),
+  ADD CONSTRAINT `type_abonnement_ibfk_2` FOREIGN KEY (`Id_Per`) REFERENCES `adherent` (`Id_Per`);
+>>>>>>> f16181d5900e3cf11c98ac20281bd9c22c8fa4e2
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
