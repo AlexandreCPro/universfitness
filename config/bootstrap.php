@@ -15,7 +15,7 @@ spl_autoload_register(function (string $class): void {
 });
 
 include CORE . 'Router.php';
-include ROOT . '/controller.php';
+include ROOT . '/controller/index.php';
 
 $router = new Router;
 

@@ -28,7 +28,7 @@ $v = [
     'idTypeAbo' => old('idTypeAbo', $editing ? (string)($item->getIdTypeAbo() ?? '') : ''),
 ];
 ?>
-<form method="POST" action="<?= url($editing ? '/admin/update' : '/admin/store') ?>" class="form" autocomplete="off">
+<form method="POST" action="<?= url($editing ? '/adherent/update' : '/adherent/store') ?>" class="form" autocomplete="off">
     <?= csrfField() ?>
     <?php if ($editing): ?>
         <input type="hidden" name="_method" value="PATCH">
@@ -108,6 +108,6 @@ $v = [
 
     <div class="form-actions">
         <button type="submit" class="btn-neon"><?= $editing ? 'Enregistrer' : 'Ajouter l\'adhérent' ?></button>
-        <a href="<?= url('/admin') ?>" class="link-muted">Annuler</a>
+        <a href="<?= url('/adherent') ?>" class="link-muted">Annuler</a>
     </div>
 </form>

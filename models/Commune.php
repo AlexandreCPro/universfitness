@@ -11,6 +11,11 @@ class Commune
     }
 
 
+    /**
+     * Met un texte sous la forme stockée dans NomRecherche_Com :
+     * minuscules, sans accents, et tout ce qui n'est ni lettre ni chiffre devient "-".
+     * "Château Chinon" => "chateau-chinon", "L'Abergement" => "l-abergement"
+     */
     public static function normaliser(string $texte): string
     {
         $texte = mb_strtolower(trim($texte), 'UTF-8');
@@ -28,37 +33,44 @@ class Commune
         return ltrim(preg_replace('/[^a-z0-9]+/', '-', $texte), '-');
     }
 
+
+    /**
+     * Communes dont le nom commence par $texte, les plus peuplées d'abord.
+     * Même principe que recherche_clients.php du prof : LIKE 'texte%' + LIMIT.
+     */
     public static function rechercher(string $texte, int $limite = 10): array
     {
-        $texte = trim($texte);
+        $recherche = self::normaliser($texte);
 
-        if ($texte === '') {
+        if ($recherche === '') {
             return [];
         }
 
+
+        // $recherche ne contient que a-z, 0-9 et "-" : pas de % ni _ à échapper
         $stmt = self::pdo()->prepare(
-            'SELECT insee, libelle_commune, codepostal
+            'SELECT Code_Insee, Nom_Com, CodePostal_Com, Dep_Code, Dep_Nom
              FROM commune
-             WHERE libelle_commune LIKE :recherche
-             ORDER BY libelle_commune
+             WHERE NomRecherche_Com LIKE :recherche
+             ORDER BY Population_Com DESC, Nom_Com
              LIMIT ' . $limite
         );
-        $stmt->execute(['recherche' => $texte . '%']);
+        $stmt->execute(['recherche' => $recherche . '%']);
 
 
         return array_map(fn(array $c) => [
-            'code'    => $c['insee'],
-            'nom'     => $c['libelle_commune'],
-            'cp'      => $c['codepostal'],
-            'dep'     => '',
-            'depCode' => '',
+            'code'    => $c['Code_Insee'],
+            'nom'     => $c['Nom_Com'],
+            'cp'      => $c['CodePostal_Com'],
+            'dep'     => $c['Dep_Nom'],
+            'depCode' => $c['Dep_Code'],
         ], $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
 
     public static function existe(string $codeInsee): bool
     {
-        $stmt = self::pdo()->prepare('SELECT 1 FROM commune WHERE insee = :code LIMIT 1');
+        $stmt = self::pdo()->prepare('SELECT 1 FROM commune WHERE Code_Insee = :code LIMIT 1');
         $stmt->execute(['code' => $codeInsee]);
 
         return $stmt->fetchColumn() !== false;

@@ -28,7 +28,7 @@ function truncate(string $text, int $length = 150): string
 
 function url(string $path = '/'): string
 {
-    return str_replace('/index.php', '', $_SERVER['SCRIPT_NAME']) . $path;
+    return $_SERVER['SCRIPT_NAME'] . $path;
 }
 
 function asset(string $path): string
@@ -56,6 +56,7 @@ function pullFlash(): array
     return $messages;
 }
 
+// Mémorise la saisie du formulaire pour la réafficher après une erreur (jamais le mot de passe)
 function flashOld(array $data): void
 {
     if (session_status() !== PHP_SESSION_ACTIVE) session_start();
@@ -63,6 +64,7 @@ function flashOld(array $data): void
     $_SESSION['old'] = $data;
 }
 
+// Valeur saisie avant l'erreur si elle existe, sinon la valeur par défaut
 function old(string $key, string $default = ''): string
 {
     static $old = null;
@@ -90,6 +92,7 @@ function csrfValide(): bool
     return hash_equals(csrfToken(), (string)($_POST['_token'] ?? ''));
 }
 
+// Classe CSS de la pastille de statut (Actif / Expiré / Suspendu...)
 function badgeClass(string $libelle): string
 {
     return match (mb_strtolower($libelle)) {

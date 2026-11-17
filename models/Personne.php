@@ -1,5 +1,16 @@
 <?php
 
+/**
+ * Classe mère abstraite de Adherent, Admin et Employe.
+ * Il n'y a PLUS de table `personne` : chaque classe fille a sa propre table qui
+ * contient directement les colonnes Email_Per, Tel_Per, Nom_Per, Prenom_Per, mdp_personne.
+ *
+ * Chaque classe fille doit définir :
+ *  - const TABLE  / const COL_ID  (nom de la table et de sa clé primaire)
+ *  - select()               : requête SELECT de base (colonnes qualifiées par le nom de table)
+ *  - fromRow(array)         : construit l'objet à partir d'une ligne
+ *  - champsSpecifiques()    : colonnes propres à la fille [colonne => valeur]
+ */
 abstract class Personne
 {
     private static ?PDO $pdo = null;
@@ -9,12 +20,13 @@ abstract class Personne
         return self::$pdo ??= Database::getPdo();
     }
 
+    /** Valeur de la clé primaire de la table fille (Num_Adh, Num_Admin ou Num_Emp). */
     protected ?int $idPer;
     protected string $emailPer;
     protected string $telPer;
     protected string $nomPer;
     protected string $prenomPer;
-    protected string $mdpPersonne; 
+    protected string $mdpPersonne; // hash du mot de passe (password_hash)
 
     public function __construct(?int $idPer = null, string $emailPer = '', string $telPer = '', string $nomPer = '', string $prenomPer = '', string $mdpPersonne = '')
     {
@@ -87,9 +99,10 @@ abstract class Personne
         return $this->mdpPersonne;
     }
 
+    // Reçoit un mot de passe en clair et stocke son hash
     public function setMotDePasse(string $motDePasseClair): void
     {
-        $this->mdpPersonne = password_hash($motDePasseClair, PASSWORD_BCRYPT);
+        $this->mdpPersonne = password_hash($motDePasseClair, PASSWORD_DEFAULT);
     }
 
     public function verifierMotDePasse(string $motDePasseClair): bool
@@ -243,7 +256,10 @@ abstract class Personne
         return $errors;
     }
 
-
+    /**
+     * Valeurs communes nettoyées, dans l'ordre du constructeur après l'id :
+     * [email, tel, nom, prenom, hash]. À n'appeler qu'après errors() === [].
+     */
     protected static function champsPersonne(array $data, ?int $id): array
     {
         $mdp = (string)($data['mdp'] ?? '');

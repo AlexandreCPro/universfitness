@@ -4,16 +4,16 @@
 class Adherent extends Personne
 {
     public const TABLE  = 'adherent';
-    public const COL_ID = 'Num_Adh';
+    public const COL_ID = 'Num_Adh';   // = getIdPer() / getNumAdh()
 
-    private string $dateInsAdh;
-    private string $dateFinAdh;
+    private string $dateInsAdh;     // format MySQL AAAA-MM-JJ
+    private string $dateFinAdh;     // idem, '' si pas de fin
     private int $idStatutAdh;
     private string $libelleStatutAdh;
-    private int $idTypeAbo;
+    private int $idTypeAbo;         // NOT NULL en base
     private string $libelleTypeAbo;
-    private string $codeInsee;
-    private string $libelleCommune;
+    private string $codeInsee;      // code INSEE de la commune, '' si aucune
+    private string $libelleCommune; // ex. "Brive-la-Gaillarde (19100)"
 
     public function __construct(
         ?int $numAdh = null,
@@ -42,36 +42,99 @@ class Adherent extends Personne
         $this->libelleCommune   = $libelleCommune;
     }
 
-    public function getNumAdh(): ?int { return $this->idPer; }
-    public function getDateInsAdh(): string { return $this->dateInsAdh; }
-    public function setDateInsAdh(string $dateInsAdh): void { $this->dateInsAdh = $dateInsAdh; }
-    public function getDateFinAdh(): string { return $this->dateFinAdh; }
-    public function setDateFinAdh(string $dateFinAdh): void { $this->dateFinAdh = $dateFinAdh; }
-    public function getDateInsAdhFr(): string { return self::sqlVersFr($this->dateInsAdh); }
-    public function getDateFinAdhFr(): string { return self::sqlVersFr($this->dateFinAdh); }
-    public function getIdStatutAdh(): int { return $this->idStatutAdh; }
-    public function setIdStatutAdh(int $idStatutAdh): void { $this->idStatutAdh = $idStatutAdh; }
-    public function getLibelleStatutAdh(): string { return $this->libelleStatutAdh; }
-    public function getIdTypeAbo(): int { return $this->idTypeAbo; }
-    public function setIdTypeAbo(int $idTypeAbo): void { $this->idTypeAbo = $idTypeAbo; }
-    public function getLibelleTypeAbo(): string { return $this->libelleTypeAbo; }
-    public function getCodeInsee(): string { return $this->codeInsee; }
-    public function getLibelleCommune(): string { return $this->libelleCommune; }
+    public function getNumAdh(): ?int
+    {
+        return $this->idPer;
+    }
 
+    public function getDateInsAdh(): string
+    {
+        return $this->dateInsAdh;
+    }
+
+    public function setDateInsAdh(string $dateInsAdh): void
+    {
+        $this->dateInsAdh = $dateInsAdh;
+    }
+
+    public function getDateFinAdh(): string
+    {
+        return $this->dateFinAdh;
+    }
+
+    public function setDateFinAdh(string $dateFinAdh): void
+    {
+        $this->dateFinAdh = $dateFinAdh;
+    }
+
+    // Dates au format d'affichage JJ-MM-AAAA
+    public function getDateInsAdhFr(): string
+    {
+        return self::sqlVersFr($this->dateInsAdh);
+    }
+
+    public function getDateFinAdhFr(): string
+    {
+        return self::sqlVersFr($this->dateFinAdh);
+    }
+
+    public function getIdStatutAdh(): int
+    {
+        return $this->idStatutAdh;
+    }
+
+    public function setIdStatutAdh(int $idStatutAdh): void
+    {
+        $this->idStatutAdh = $idStatutAdh;
+    }
+
+    public function getLibelleStatutAdh(): string
+    {
+        return $this->libelleStatutAdh;
+    }
+
+    public function getIdTypeAbo(): int
+    {
+        return $this->idTypeAbo;
+    }
+
+    public function setIdTypeAbo(int $idTypeAbo): void
+    {
+        $this->idTypeAbo = $idTypeAbo;
+    }
+
+    public function getLibelleTypeAbo(): string
+    {
+        return $this->libelleTypeAbo;
+    }
+
+    public function getCodeInsee(): string
+    {
+        return $this->codeInsee;
+    }
+
+    public function getLibelleCommune(): string
+    {
+        return $this->libelleCommune;
+    }
+
+    // true si la date de fin d'abonnement est dépassée
     public function isExpire(): bool
     {
         return $this->dateFinAdh !== '' && $this->dateFinAdh < date('Y-m-d');
     }
 
+    // adherent porte directement Id_StatutAdh et Id_TypeAbo (plus de table personne)
     protected static function select(): string
     {
-        return 'SELECT adherent.*, s.Libelle_StatutAdh, t.Libelle_TypeAbo, c.libelle_commune, c.codepostal
+        return 'SELECT adherent.*, s.Libelle_StatutAdh, t.Libelle_TypeAbo, c.Nom_Com, c.CodePostal_Com
                 FROM adherent
                 LEFT JOIN statut_adherent s ON s.Id_StatutAdh = adherent.Id_StatutAdh
                 LEFT JOIN type_abonnement t ON t.Id_TypeAbo = adherent.Id_TypeAbo
-                LEFT JOIN commune c ON c.insee = adherent.Code_Insee';
+                LEFT JOIN commune c ON c.Code_Insee = adherent.Code_Insee';
     }
 
+    // Colonnes propres à adherent (les colonnes communes sont gérées par Personne)
     protected function champsSpecifiques(): array
     {
         return [
@@ -97,6 +160,11 @@ class Adherent extends Personne
             ->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Erreurs de validation du formulaire adhérent (champs communs + champs adhérent).
+     * Champs attendus : nom, prenom, email, tel, mdp, dateIns, dateFin, idStatut, idTypeAbo,
+     * commune (texte affiché) et codeInsee (champ caché rempli par l'autocomplétion).
+     */
     public static function errors(array $data, ?int $id = null): array
     {
         $errors = parent::errors($data, $id);
@@ -108,30 +176,51 @@ class Adherent extends Personne
         $idStatut   = (int)($data['idStatut'] ?? 0);
         $idTypeAbo  = (int)($data['idTypeAbo'] ?? 0);
 
-        if ($dateIns === null) $errors[] = "La date d'inscription est obligatoire (format JJ-MM-AAAA).";
-        if ($dateFin === null) $errors[] = "La date de fin d'abonnement n'est pas valide (format JJ-MM-AAAA).";
-        if ($dateIns !== null && $dateFin !== null && $dateFin !== '' && $dateFin < $dateIns)
+        if ($dateIns === null) {
+            $errors[] = "La date d'inscription est obligatoire (format JJ-MM-AAAA).";
+        }
+        if ($dateFin === null) {
+            $errors[] = "La date de fin d'abonnement n'est pas valide (format JJ-MM-AAAA).";
+        }
+        if ($dateIns !== null && $dateFin !== null && $dateFin !== '' && $dateFin < $dateIns) {
             $errors[] = "La date de fin ne peut pas être avant la date d'inscription.";
-        if ($idStatut === 0) $errors[] = 'Le statut est obligatoire.';
-        elseif (!in_array($idStatut, array_map('intval', array_column(self::getStatuts(), 'Id_StatutAdh')), true))
-            $errors[] = "Ce statut n'existe pas.";
-        if ($idTypeAbo === 0) $errors[] = "Le type d'abonnement est obligatoire.";
-        elseif (!in_array($idTypeAbo, array_map('intval', array_column(self::getTypesAbo(), 'Id_TypeAbo')), true))
-            $errors[] = "Ce type d'abonnement n'existe pas.";
+        }
 
+        if ($idStatut === 0) {
+            $errors[] = 'Le statut est obligatoire.';
+        } elseif (!in_array($idStatut, array_map('intval', array_column(self::getStatuts(), 'Id_StatutAdh')), true)) {
+            $errors[] = "Ce statut n'existe pas.";
+        }
+
+        // Id_TypeAbo est NOT NULL dans la table adherent : le type est donc obligatoire
+        if ($idTypeAbo === 0) {
+            $errors[] = "Le type d'abonnement est obligatoire.";
+        } elseif (!in_array($idTypeAbo, array_map('intval', array_column(self::getTypesAbo(), 'Id_TypeAbo')), true)) {
+            $errors[] = "Ce type d'abonnement n'existe pas.";
+        }
+
+
+        // La commune est facultative, mais si on a tapé du texte il faut l'avoir choisie dans la liste
         $communeTxt = trim($data['commune'] ?? '');
         $codeInsee  = trim($data['codeInsee'] ?? '');
-        if ($communeTxt !== '' && $codeInsee === '') $errors[] = 'Choisis la commune dans la liste proposée.';
-        elseif ($codeInsee !== '' && !Commune::existe($codeInsee)) $errors[] = "Cette commune n'existe pas.";
+
+        if ($communeTxt !== '' && $codeInsee === '') {
+            $errors[] = 'Choisis la commune dans la liste proposée.';
+        } elseif ($codeInsee !== '' && !Commune::existe($codeInsee)) {
+            $errors[] = "Cette commune n'existe pas.";
+        }
 
         return $errors;
     }
 
     public static function fromForm(array $data, ?int $id = null): ?Adherent
     {
-        if (self::errors($data, $id) !== []) return null;
+        if (self::errors($data, $id) !== []) {
+            return null;
+        }
 
         $dateFinTxt = trim($data['dateFin'] ?? '');
+
         return new Adherent(
             $id,
             ...self::champsPersonne($data, $id),
@@ -147,12 +236,14 @@ class Adherent extends Personne
         );
     }
 
+    // "13-10-2026" (formulaire) => "2026-10-13" (MySQL), ou null si la date est invalide
     private static function frVersSql(string $date): ?string
     {
         $d = DateTime::createFromFormat('d-m-Y', $date);
         return ($d && $d->format('d-m-Y') === $date) ? $d->format('Y-m-d') : null;
     }
 
+    // "2026-10-13" (MySQL) => "13-10-2026" (affichage), '' si vide
     public static function sqlVersFr(string $date): string
     {
         $d = DateTime::createFromFormat('Y-m-d', $date);
@@ -175,7 +266,7 @@ class Adherent extends Personne
             (int)$row['Id_TypeAbo'],
             $row['Libelle_TypeAbo'] ?? '',
             $row['Code_Insee'] ?? '',
-            isset($row['libelle_commune']) ? $row['libelle_commune'] . ' (' . $row['codepostal'] . ')' : ''
+            isset($row['Nom_Com']) ? $row['Nom_Com'] . ' (' . $row['CodePostal_Com'] . ')' : ''
         );
     }
 }

@@ -1,5 +1,10 @@
 <?php
 
+/**
+ * Routeur très simple : associe (méthode HTTP, URL) à une action à exécuter.
+ * Une action est un callable, en pratique une closure qui appelle une méthode
+ * statique d'un controller : fn() => AdherentController::read().
+ */
 class Router
 {
     private array $routes = [];
@@ -19,6 +24,11 @@ class Router
         $this->routes['PATCH'][$url] = $action;
     }
 
+    public function put(string $url, callable $action): void
+    {
+        $this->routes['PUT'][$url] = $action;
+    }
+
     public function delete(string $url, callable $action): void
     {
         $this->routes['DELETE'][$url] = $action;
@@ -28,13 +38,16 @@ class Router
     {
         $method = $_SERVER['REQUEST_METHOD'];
 
-        if ($method === 'POST' && isset($_POST['_method'])) {
+        // Les formulaires HTML ne savent faire que GET/POST : on simule PATCH/PUT/DELETE
+        // via un champ caché <input type="hidden" name="_method" value="PATCH">.
+        if ($method === 'POST' && array_key_exists('_method', $_POST)) {
             $method = strtoupper($_POST['_method']);
         }
 
-        if ($method === 'POST' && !csrfValide()) {
+        // Protection CSRF : tout formulaire POST doit renvoyer le jeton de la session.
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && !csrfValide()) {
             flash('error', 'Session expirée ou formulaire invalide, recommence.');
-            redirect('/admin');
+            redirect('/');
         }
 
         if (isset($this->routes[$method][$url])) {

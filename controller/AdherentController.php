@@ -8,36 +8,36 @@ class AdherentController
             $item = Adherent::getById((int)$_GET['id']);
             if (!$item) {
                 flash('error', 'Enregistrement introuvable.');
-                redirect('/admin');
+                redirect('/adherent');
             }
-            view('admin/show', compact('item'));
+            view('adherent/show', compact('item'));
         } else {
             $items = Adherent::getAll();
-            view('admin/index', compact('items'));
+            view('adherent/index', compact('items'));
         }
     }
 
     public static function create(): void
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            view('admin/new');
+            view('adherent/new');
             return;
         }
 
         $errors = Adherent::errors($_POST);
         if ($errors) {
-            self::refuser($errors, '/admin/new');
+            self::refuser($errors, '/adherent/new');
         }
 
         try {
             $item = Adherent::fromForm($_POST);
             $item->insert();
         } catch (PDOException $e) {
-            self::refuser(["Impossible d'enregistrer : " . self::messageSql($e)], '/admin/new');
+            self::refuser(["Impossible d'enregistrer : " . self::messageSql($e)], '/adherent/new');
         }
 
         flash('success', 'Adhérent ajouté : ' . $item->getNomComplet() . ' (n° ' . $item->getNumAdh() . ').');
-        redirect('/admin');
+        redirect('/adherent');
     }
 
     public static function update(): void
@@ -46,30 +46,30 @@ class AdherentController
             $item = Adherent::getById((int)($_GET['id'] ?? 0));
             if (!$item) {
                 flash('error', 'Enregistrement introuvable.');
-                redirect('/admin');
+                redirect('/adherent');
             }
-            view('admin/edit', compact('item'));
+            view('adherent/edit', compact('item'));
         } else {
             $id = (int)($_POST['id'] ?? 0);
             if (!Adherent::getById($id)) {
                 flash('error', 'Enregistrement introuvable.');
-                redirect('/admin');
+                redirect('/adherent');
             }
 
             $errors = Adherent::errors($_POST, $id);
             if ($errors) {
-                self::refuser($errors, "/admin/edit?id=$id");
+                self::refuser($errors, "/adherent/edit?id=$id");
             }
 
             try {
                 $item = Adherent::fromForm($_POST, $id);
                 $item->update();
             } catch (PDOException $e) {
-                self::refuser(["Impossible de modifier : " . self::messageSql($e)], "/admin/edit?id=$id");
+                self::refuser(["Impossible de modifier : " . self::messageSql($e)], "/adherent/edit?id=$id");
             }
 
             flash('success', 'Modifications enregistrées : ' . $item->getNomComplet() . '.');
-            redirect('/admin');
+            redirect('/adherent');
         }
     }
 
@@ -86,7 +86,7 @@ class AdherentController
         } else {
             flash('error', 'Enregistrement introuvable.');
         }
-        redirect('/admin');
+        redirect('/adherent');
     }
 
     private static function refuser(array $errors, string $retour): never
