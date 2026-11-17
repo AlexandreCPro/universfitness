@@ -4,6 +4,8 @@ class AdherentController
 {
     public static function read(): void
     {
+        exigerRole(['admin', 'employe']);
+
         if (isset($_GET['id'])) {
             $item = Adherent::getById((int)$_GET['id']);
             if (!$item) {
@@ -19,6 +21,8 @@ class AdherentController
 
     public static function create(): void
     {
+        exigerRole(['admin', 'employe']);
+
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             view('adherent/new');
             return;
@@ -42,6 +46,8 @@ class AdherentController
 
     public static function update(): void
     {
+        exigerRole(['admin', 'employe']);
+
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             $item = Adherent::getById((int)($_GET['id'] ?? 0));
             if (!$item) {
@@ -75,6 +81,8 @@ class AdherentController
 
     public static function delete(): void
     {
+        exigerRole(['admin', 'employe']);
+
         $item = Adherent::getById((int)($_POST['id'] ?? 0));
         if ($item) {
             try {

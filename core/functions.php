@@ -102,3 +102,36 @@ function badgeClass(string $libelle): string
         default    => 'badge-neutral',
     };
 }
+
+// ---- Authentification (session) ----
+
+// Utilisateur connecté : ['id' => 3, 'role' => 'admin'|'employe'|'adherent', 'nom' => 'Jean Dupont'] ou null
+function utilisateur(): ?array
+{
+    if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+    return $_SESSION['user'] ?? null;
+}
+
+// Page d'accueil de chaque rôle (là où on est renvoyé après la connexion)
+function accueilRole(string $role): string
+{
+    return match ($role) {
+        'admin'    => '/admin',
+        'employe'  => '/espace/employe',
+        default    => '/espace/adherent',
+    };
+}
+
+// À appeler en début d'action : bloque l'accès si l'utilisateur n'a pas un des rôles autorisés
+function exigerRole(array $roles): void
+{
+    $user = utilisateur();
+    if ($user === null) {
+        flash('error', 'Connecte-toi pour accéder à cette page.');
+        redirect('/connexion');
+    }
+    if (!in_array($user['role'], $roles, true)) {
+        flash('error', "Tu n'as pas accès à cette page.");
+        redirect(accueilRole($user['role']));
+    }
+}

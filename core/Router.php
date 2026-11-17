@@ -47,7 +47,7 @@ class Router
         // Protection CSRF : tout formulaire POST doit renvoyer le jeton de la session.
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && !csrfValide()) {
             flash('error', 'Session expirée ou formulaire invalide, recommence.');
-            redirect('/');
+            redirect('/connexion');
         }
 
         if (isset($this->routes[$method][$url])) {

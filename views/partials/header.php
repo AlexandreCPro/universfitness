@@ -126,13 +126,13 @@
 
 <header>
     <div class="container">
-        <a href="/" class="logo">UNIVERS FITNESS</a>
+        <a href="<?= url("/") ?>" class="logo">UNIVERS FITNESS</a>
         <nav>
             <a href="#activites">Activités</a>
             <a href="#planning">Planning</a>
             <a href="#coachs">Coachs</a>
             <a href="#tarifs">Tarifs</a>
-            <a href="/connexion" class="btn btn-lime">Connexion</a>
+            <a href="<?= url("/connexion") ?>" class="btn btn-lime">Connexion</a>
         </nav>
     </div>
 </header>
