@@ -36,9 +36,35 @@ class Employe extends Personne
         $this->idRoleStaff = $idRoleStaff;
     }
 
-    protected static function select(): string
+    /** @return static[] */
+    public static function getAll(): array
     {
-        return 'SELECT employe.* FROM employe';
+        $stmt = self::pdo()->query('SELECT e.Num_Emp, e.Email_Per, e.Tel_Per, e.Nom_Per, e.Prenom_Per, e.Login_Per, e.mdp_personne, e.Id_RoleStaff FROM employe e ORDER BY e.Num_Emp DESC');
+        return array_map(fn(array $row) => static::fromRow($row), $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    public static function getById(int $id): ?static
+    {
+        $stmt = self::pdo()->prepare('SELECT e.Num_Emp, e.Email_Per, e.Tel_Per, e.Nom_Per, e.Prenom_Per, e.Login_Per, e.mdp_personne, e.Id_RoleStaff FROM employe e WHERE e.Num_Emp = :id');
+        $stmt->execute(['id' => $id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ? static::fromRow($row) : null;
+    }
+
+    public static function getByEmail(string $email): ?static
+    {
+        $stmt = self::pdo()->prepare('SELECT e.Num_Emp, e.Email_Per, e.Tel_Per, e.Nom_Per, e.Prenom_Per, e.Login_Per, e.mdp_personne, e.Id_RoleStaff FROM employe e WHERE e.Email_Per = :email');
+        $stmt->execute(['email' => $email]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ? static::fromRow($row) : null;
+    }
+
+    public static function getByLogin(string $login): ?static
+    {
+        $stmt = self::pdo()->prepare('SELECT e.Num_Emp, e.Email_Per, e.Tel_Per, e.Nom_Per, e.Prenom_Per, e.Login_Per, e.mdp_personne, e.Id_RoleStaff FROM employe e WHERE e.Login_Per = :login');
+        $stmt->execute(['login' => mb_strtolower(trim($login))]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ? static::fromRow($row) : null;
     }
 
     // Colonne propre à employe (les colonnes communes sont gérées par Personne)
@@ -73,7 +99,7 @@ class Employe extends Personne
 
     protected static function fromRow(array $row): Employe
     {
-        return new Employe(
+        $p = new Employe(
             (int)$row['Num_Emp'],
             $row['Email_Per'] ?? '',
             $row['Tel_Per'] ?? '',
@@ -82,5 +108,7 @@ class Employe extends Personne
             $row['mdp_personne'] ?? '',
             (int)$row['Id_RoleStaff']
         );
+        $p->setLoginPer((string)($row['Login_Per'] ?? ''));
+        return $p;
     }
 }

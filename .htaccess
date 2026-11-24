@@ -1,4 +1,10 @@
 RewriteEngine On
+
+# Fichiers sensibles : jamais téléchargeables depuis le navigateur (.env contient le mot de passe de la base)
+RewriteRule (^|/)\.(env|git) - [F,L]
+RewriteRule ^(database|vendor|config|core|models|controller|views)(/|$) - [F,L]
+RewriteRule ^(composer\.(json|lock)|README\.md|save\.bat)$ - [F,L]
+
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(.*)$ public/index.php/$1 [L]

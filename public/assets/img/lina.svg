@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+<radialGradient id="g" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#2c2f22"/><stop offset="1" stop-color="#121212"/></radialGradient>
+<pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#ffffff" stroke-opacity=".04"/></pattern>
+</defs>
+<rect width="800" height="900" fill="url(#g)"/><rect width="800" height="900" fill="url(#grid)"/>
+
+<rect width="800" height="900" fill="#c8ff1a" fill-opacity=".12"/>
+<circle cx="400" cy="380" r="300" fill="#c8ff1a" fill-opacity=".10"/>
+<path d="M120 900q0 -250 280 -250t280 250z" fill="#1d1d1d"/>
+<path d="M350 660l50 70 50 -70z" fill="#e8b896"/>
+<rect x="352" y="540" width="96" height="130" rx="40" fill="#e8b896"/>
+<ellipse cx="400" cy="400" rx="120" ry="140" fill="#e8b896"/>
+<path d="M275 400q-10 -190 125 -190t125 190q-30 -110 -125 -110t-125 110z" fill="#3b2a1f"/><path d="M275 390q-5 130 25 190l30 -40q-35 -60 -30 -150z" fill="#3b2a1f"/><path d="M525 390q5 130 -25 190l-30 -40q35 -60 30 -150z" fill="#3b2a1f"/>
+<circle cx="360" cy="410" r="9" fill="#1a1a1a"/><circle cx="440" cy="410" r="9" fill="#1a1a1a"/>
+<path d="M360 480q40 30 80 0" fill="none" stroke="#1a1a1a" stroke-width="8" stroke-linecap="round"/>
+<path d="M120 900q0 -250 280 -250t280 250" fill="none" stroke="#c8ff1a" stroke-width="10" stroke-opacity=".9"/>
+</svg>

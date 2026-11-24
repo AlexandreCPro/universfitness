@@ -20,7 +20,7 @@ $flashes = pullFlash();
 <div class="connexion-wrap">
     <div class="connexion-card">
         <h1>Connexion</h1>
-        <span class="petit">Adhérent, employé ou administrateur : le même formulaire pour tous.</span>
+        <span class="petit">Adhérent, employé ou administrateur : entre ton identifiant (ex : jdupont).</span>
 
         <?php foreach ($flashes as $f): ?>
             <div class="msg msg-<?= e($f['type']) ?>" role="alert"><?= e($f['message']) ?></div>
@@ -28,8 +28,8 @@ $flashes = pullFlash();
 
         <form method="POST" action="<?= url('/connexion') ?>">
             <?= csrfField() ?>
-            <label for="email">Email</label>
-            <input type="email" id="email" name="email" value="<?= e(old('email')) ?>" required autofocus>
+            <label for="login">Identifiant</label>
+            <input type="text" id="login" name="login" value="<?= e(old('login')) ?>" placeholder="ex : jdupont" maxlength="30" autocomplete="username" autocapitalize="off" spellcheck="false" required autofocus>
             <label for="mdp">Mot de passe</label>
             <input type="password" id="mdp" name="mdp" required>
             <button type="submit" class="btn btn-lime">Se connecter</button>

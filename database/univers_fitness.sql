@@ -61,6 +61,7 @@ CREATE TABLE `adherent` (
   `Tel_Per` varchar(15) DEFAULT NULL,
   `Nom_Per` varchar(50) DEFAULT NULL,
   `Prenom_Per` varchar(50) DEFAULT NULL,
+  `Login_Per` varchar(30) DEFAULT NULL,
   `mdp_personne` varchar(255) DEFAULT NULL,
   `DateIns_Adh` date DEFAULT NULL,
   `DateFin_Adh` date DEFAULT NULL,
@@ -80,6 +81,7 @@ CREATE TABLE `administrateur` (
   `Tel_Per` varchar(15) DEFAULT NULL,
   `Nom_Per` varchar(50) DEFAULT NULL,
   `Prenom_Per` varchar(50) DEFAULT NULL,
+  `Login_Per` varchar(30) DEFAULT NULL,
   `mdp_personne` varchar(255) DEFAULT NULL,
   `Id_RoleStaff` int(11) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -120,6 +122,7 @@ CREATE TABLE `employe` (
   `Tel_Per` varchar(15) DEFAULT NULL,
   `Nom_Per` varchar(50) DEFAULT NULL,
   `Prenom_Per` varchar(50) DEFAULT NULL,
+  `Login_Per` varchar(30) DEFAULT NULL,
   `mdp_personne` varchar(255) DEFAULT NULL,
   `Id_RoleStaff` int(11) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -312,6 +315,7 @@ ALTER TABLE `activite`
 --
 ALTER TABLE `adherent`
   ADD PRIMARY KEY (`Num_Adh`),
+  ADD UNIQUE KEY `uq_adherent_login` (`Login_Per`),
   ADD KEY `Id_StatutAdh` (`Id_StatutAdh`),
   ADD KEY `adherent_ibfk_3` (`Id_TypeAbo`);
 
@@ -320,6 +324,7 @@ ALTER TABLE `adherent`
 --
 ALTER TABLE `administrateur`
   ADD PRIMARY KEY (`Num_Admin`),
+  ADD UNIQUE KEY `uq_administrateur_login` (`Login_Per`),
   ADD KEY `Id_RoleStaff` (`Id_RoleStaff`);
 
 --
@@ -342,6 +347,7 @@ ALTER TABLE `creneau`
 --
 ALTER TABLE `employe`
   ADD PRIMARY KEY (`Num_Emp`),
+  ADD UNIQUE KEY `uq_employe_login` (`Login_Per`),
   ADD KEY `Id_RoleStaff` (`Id_RoleStaff`);
 
 --
@@ -658,6 +664,45 @@ INSERT INTO `type_abonnement` (`Id_TypeAbo`, `Libelle_TypeAbo`, `Id_PrixAbo`) VA
 (1, 'Mensuel', 1),
 (2, 'Trimestriel', 2),
 (3, 'Annuel', 3);
+
+-- Listes de référence nécessaires aux formulaires (salles, matériel, réservations, rôles).
+-- INSERT IGNORE : sans effet si les lignes existent déjà (on peut donc réimporter sans erreur).
+INSERT IGNORE INTO `etat_salle` (`Id_EtatSalle`, `Libelle_EtatSalle`) VALUES
+(1, 'Ouverte'),
+(2, 'Fermée');
+
+INSERT IGNORE INTO `etat_materiel` (`Id_EtatMat`, `Libelle_EtatMat`) VALUES
+(1, 'Disponible'),
+(2, 'Maintenance'),
+(3, 'Hors service');
+
+INSERT IGNORE INTO `statut_reservation` (`Id_StatutRes`, `Libelle_StatutRes`) VALUES
+(1, 'Réservée'),
+(2, 'Annulée'),
+(3, 'Présente'),
+(4, 'Absente');
+
+INSERT IGNORE INTO `role_staff` (`Id_RoleStaff`, `Libelle_Staff`, `Id_Act`) VALUES
+(1, 'Administrateur', NULL),
+(2, 'Accueil', NULL),
+(3, 'Coach', NULL);
+
+INSERT IGNORE INTO `categorie` (`Id_Cat`, `Libelle_Cat`) VALUES
+(1, 'Cardio'),
+(2, 'Musculation'),
+(3, 'Accessoires');
+
+INSERT IGNORE INTO `marque` (`Id_Mar`, `Nom_Mar`) VALUES
+(1, 'Technogym'),
+(2, 'Life Fitness'),
+(3, 'Decathlon');
+
+INSERT IGNORE INTO `modele` (`Id_Mod`, `Libelle_Mod`) VALUES
+(1, 'Vélo elliptique'),
+(2, 'Tapis de course'),
+(3, 'Banc de musculation'),
+(4, 'Vélo de cycling'),
+(5, 'Haltères');
 
 COMMIT;
 

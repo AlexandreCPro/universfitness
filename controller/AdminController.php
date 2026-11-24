@@ -4,78 +4,98 @@ class AdminController
 {
     public static function read(): void
     {
+        exigerRole(['admin']);
+
         if (isset($_GET['id'])) {
             $item = Admin::getById((int)$_GET['id']);
             if (!$item) {
                 flash('error', 'Enregistrement introuvable.');
-                redirect('/admin');
+                redirect('/administrateur');
             }
-            view('admin/show', compact('item'));
+            view('administrateur/show', compact('item'));
         } else {
             $items = Admin::getAll();
-            view('admin/index', compact('items'));
+            $libellesRoles = array_column(RoleStaff::getAllLibelles(), 'Libelle_Staff', 'Id_RoleStaff');
+            view('administrateur/index', compact('items', 'libellesRoles'));
         }
     }
 
     public static function create(): void
     {
+        exigerRole(['admin']);
+
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            view('admin/new');
+            view('administrateur/new', ['roles' => RoleStaff::getAllLibelles()]);
             return;
         }
 
         $errors = Admin::errors($_POST);
         if ($errors) {
-            self::refuser($errors, '/admin/new');
+            refuser($errors, '/administrateur/new');
         }
 
         try {
             $item = Admin::fromForm($_POST);
             $item->insert();
         } catch (PDOException $e) {
-            self::refuser(["Impossible d'enregistrer : " . self::messageSql($e)], '/admin/new');
+            refuser(["Impossible d'enregistrer : " . messageSql($e)], '/administrateur/new');
         }
 
-        flash('success', 'Administrateur ajouté : ' . $item->getNomComplet() . '.');
-        redirect('/admin');
+        flash('success', 'Administrateur ajouté : ' . $item->getNomComplet() . '. Identifiant de connexion : ' . $item->getLoginPer() . '.');
+        redirect('/administrateur');
     }
 
     public static function update(): void
     {
+        exigerRole(['admin']);
+
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             $item = Admin::getById((int)($_GET['id'] ?? 0));
             if (!$item) {
                 flash('error', 'Enregistrement introuvable.');
-                redirect('/admin');
+                redirect('/administrateur');
             }
-            view('admin/edit', compact('item'));
+            view('administrateur/edit', ['item' => $item, 'roles' => RoleStaff::getAllLibelles()]);
         } else {
             $id = (int)($_POST['id'] ?? 0);
             if (!Admin::getById($id)) {
                 flash('error', 'Enregistrement introuvable.');
-                redirect('/admin');
+                redirect('/administrateur');
             }
 
             $errors = Admin::errors($_POST, $id);
             if ($errors) {
-                self::refuser($errors, "/admin/edit?id=$id");
+                refuser($errors, "/administrateur/edit?id=$id");
             }
 
             try {
                 $item = Admin::fromForm($_POST, $id);
                 $item->update();
             } catch (PDOException $e) {
-                self::refuser(["Impossible de modifier : " . self::messageSql($e)], "/admin/edit?id=$id");
+                refuser(["Impossible de modifier : " . messageSql($e)], "/administrateur/edit?id=$id");
             }
 
             flash('success', 'Modifications enregistrées : ' . $item->getNomComplet() . '.');
-            redirect('/admin');
+            redirect('/administrateur');
         }
     }
 
     public static function delete(): void
     {
+        exigerRole(['admin']);
+
         $item = Admin::getById((int)($_POST['id'] ?? 0));
+
+        // Garde-fous : on ne se supprime pas soi-même, et il doit toujours rester un administrateur
+        if ($item && $item->getNumAdmin() === (utilisateur()['id'] ?? null)) {
+            flash('error', 'Tu ne peux pas supprimer ton propre compte.');
+            redirect('/administrateur');
+        }
+        if ($item && count(Admin::getAll()) <= 1) {
+            flash('error', "Impossible de supprimer le dernier administrateur.");
+            redirect('/administrateur');
+        }
+
         if ($item) {
             try {
                 $item->delete();
@@ -86,22 +106,6 @@ class AdminController
         } else {
             flash('error', 'Enregistrement introuvable.');
         }
-        redirect('/admin');
-    }
-
-    private static function refuser(array $errors, string $retour): never
-    {
-        foreach ($errors as $message) {
-            flash('error', $message);
-        }
-        flashOld($_POST);
-        redirect($retour);
-    }
-
-    private static function messageSql(PDOException $e): string
-    {
-        return ($e->errorInfo[1] ?? 0) === 1062
-            ? 'une valeur unique existe déjà (email ?).'
-            : 'erreur de base de données.';
+        redirect('/administrateur');
     }
 }

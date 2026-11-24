@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+<radialGradient id="g" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#2c2f22"/><stop offset="1" stop-color="#121212"/></radialGradient>
+<pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#ffffff" stroke-opacity=".04"/></pattern>
+</defs>
+<rect width="800" height="900" fill="url(#g)"/><rect width="800" height="900" fill="url(#grid)"/>
+<g transform="translate(0 -80)">
+
+<circle cx="400" cy="430" r="250" fill="none" stroke="#c8ff1a" stroke-opacity=".18" stroke-width="3"/>
+<circle cx="400" cy="430" r="190" fill="none" stroke="#c8ff1a" stroke-opacity=".12" stroke-width="3"/>
+<g fill="#c8ff1a">
+  <circle cx="400" cy="300" r="48"/>
+  <path d="M330 380q70 -30 140 0l30 150h-200z"/>
+  <path d="M230 640q170 -60 340 0q-40 50 -170 50t-170 -50z" fill-opacity=".85"/>
+  <path d="M330 520q-90 40 -110 90M470 520q90 40 110 90" stroke="#c8ff1a" stroke-width="36" stroke-linecap="round" fill="none"/>
+</g>
+<rect x="190" y="720" width="420" height="22" rx="11" fill="#fff" fill-opacity=".12"/>
+</g>
+<text x="400" y="130" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="64" fill="#fff" fill-opacity=".08" letter-spacing="10">MOBILITÉ</text>
+</svg>

@@ -135,3 +135,64 @@ function exigerRole(array $roles): void
         redirect(accueilRole($user['role']));
     }
 }
+
+// ---- Aides pour les contrôleurs (formulaires) ----
+
+// Affiche les erreurs, garde la saisie et revient sur le formulaire
+function refuser(array $errors, string $retour): never
+{
+    foreach ($errors as $message) {
+        flash('error', $message);
+    }
+    flashOld($_POST);
+    redirect($retour);
+}
+
+// Message lisible pour une erreur SQL (1062 = valeur déjà existante, 1451 = encore utilisé ailleurs)
+function messageSql(PDOException $e): string
+{
+    return match ($e->errorInfo[1] ?? 0) {
+        1062    => 'cette valeur existe déjà.',
+        1451    => 'cet élément est encore utilisé ailleurs.',
+        default => 'erreur de base de données.',
+    };
+}
+
+// <option> pour une liste déroulante : $lignes = [['id'=>..,'libelle'=>..], ...], $courant = valeur sélectionnée
+function options(array $lignes, $courant, string $vide = '-- Choisir --'): string
+{
+    $html = '<option value="">' . e($vide) . '</option>';
+    foreach ($lignes as $l) {
+        $sel   = (string)$courant === (string)$l['id'] ? ' selected' : '';
+        $html .= '<option value="' . (int)$l['id'] . '"' . $sel . '>' . e($l['libelle']) . '</option>';
+    }
+    return $html;
+}
+
+// Date AAAA-MM-JJ => JJ-MM-AAAA (vide si pas de date)
+function dateFr(?string $date): string
+{
+    return $date ? Adherent::sqlVersFr($date) : '';
+}
+
+
+/**
+ * Champ avec autocomplétion (HTML) : un texte que l'on tape + un champ caché qui contient l'id choisi.
+ * Réutilisé partout (communes, adhérents...). Le script public/js/autocomplete.js fait le reste.
+ *  $nom         : name du champ texte (aussi son id)
+ *  $nomCache    : name du champ caché qui reçoit l'id de l'élément choisi
+ *  $url         : adresse qui renvoie le JSON [{id, libelle, detail}]
+ *  $min         : nombre de lettres avant de lancer la recherche
+ */
+function champAutocomplete(string $nom, string $nomCache, string $url, string $texte = '', string $idChoisi = '', int $min = 3, string $placeholder = '', bool $requis = false): string
+{
+    $placeholder = $placeholder !== '' ? $placeholder : 'Tape au moins ' . $min . ' lettres';
+
+    return '<div class="recherche-auto" data-url="' . e($url) . '" data-min="' . $min . '" data-cible="' . e($nomCache) . '" data-message="message-' . e($nom) . '">'
+        . '<input type="text" id="' . e($nom) . '" name="' . e($nom) . '" value="' . e($texte) . '" class="form-control" maxlength="100" autocomplete="off"'
+        . ' placeholder="' . e($placeholder) . '" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="resultats-' . e($nom) . '"' . ($requis ? ' required' : '') . '>'
+        . '<div id="resultats-' . e($nom) . '" class="resultats" role="listbox" hidden></div>'
+        . '</div>'
+        . '<input type="hidden" id="' . e($nomCache) . '" name="' . e($nomCache) . '" value="' . e($idChoisi) . '">'
+        . '<small id="message-' . e($nom) . '" class="muted" aria-live="polite"></small>';
+}

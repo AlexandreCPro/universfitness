@@ -4,6 +4,8 @@ class EmployeController
 {
     public static function read(): void
     {
+        exigerRole(['admin']);
+
         if (isset($_GET['id'])) {
             $item = Employe::getById((int)$_GET['id']);
             if (!$item) {
@@ -13,42 +15,47 @@ class EmployeController
             view('employe/show', compact('item'));
         } else {
             $items = Employe::getAll();
-            view('employe/index', compact('items'));
+            $libellesRoles = array_column(RoleStaff::getAllLibelles(), 'Libelle_Staff', 'Id_RoleStaff');
+            view('employe/index', compact('items', 'libellesRoles'));
         }
     }
 
     public static function create(): void
     {
+        exigerRole(['admin']);
+
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            view('employe/new');
+            view('employe/new', ['roles' => RoleStaff::getAllLibelles()]);
             return;
         }
 
         $errors = Employe::errors($_POST);
         if ($errors) {
-            self::refuser($errors, '/employe/new');
+            refuser($errors, '/employe/new');
         }
 
         try {
             $item = Employe::fromForm($_POST);
             $item->insert();
         } catch (PDOException $e) {
-            self::refuser(["Impossible d'enregistrer : " . self::messageSql($e)], '/employe/new');
+            refuser(["Impossible d'enregistrer : " . messageSql($e)], '/employe/new');
         }
 
-        flash('success', 'Employé ajouté : ' . $item->getNomComplet() . '.');
+        flash('success', 'Employé ajouté : ' . $item->getNomComplet() . '. Identifiant de connexion : ' . $item->getLoginPer() . '.');
         redirect('/employe');
     }
 
     public static function update(): void
     {
+        exigerRole(['admin']);
+
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             $item = Employe::getById((int)($_GET['id'] ?? 0));
             if (!$item) {
                 flash('error', 'Enregistrement introuvable.');
                 redirect('/employe');
             }
-            view('employe/edit', compact('item'));
+            view('employe/edit', ['item' => $item, 'roles' => RoleStaff::getAllLibelles()]);
         } else {
             $id = (int)($_POST['id'] ?? 0);
             if (!Employe::getById($id)) {
@@ -58,14 +65,14 @@ class EmployeController
 
             $errors = Employe::errors($_POST, $id);
             if ($errors) {
-                self::refuser($errors, "/employe/edit?id=$id");
+                refuser($errors, "/employe/edit?id=$id");
             }
 
             try {
                 $item = Employe::fromForm($_POST, $id);
                 $item->update();
             } catch (PDOException $e) {
-                self::refuser(["Impossible de modifier : " . self::messageSql($e)], "/employe/edit?id=$id");
+                refuser(["Impossible de modifier : " . messageSql($e)], "/employe/edit?id=$id");
             }
 
             flash('success', 'Modifications enregistrées : ' . $item->getNomComplet() . '.');
@@ -75,6 +82,8 @@ class EmployeController
 
     public static function delete(): void
     {
+        exigerRole(['admin']);
+
         $item = Employe::getById((int)($_POST['id'] ?? 0));
         if ($item) {
             try {
@@ -89,19 +98,4 @@ class EmployeController
         redirect('/employe');
     }
 
-    private static function refuser(array $errors, string $retour): never
-    {
-        foreach ($errors as $message) {
-            flash('error', $message);
-        }
-        flashOld($_POST);
-        redirect($retour);
-    }
-
-    private static function messageSql(PDOException $e): string
-    {
-        return ($e->errorInfo[1] ?? 0) === 1062
-            ? 'une valeur unique existe déjà (email ?).'
-            : 'erreur de base de données.';
-    }
 }

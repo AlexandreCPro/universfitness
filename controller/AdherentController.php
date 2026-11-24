@@ -2,6 +2,16 @@
 
 class AdherentController
 {
+    /** Autocomplétion (JSON) : adhérents actifs dont le nom / prénom / identifiant commence par ce qui est tapé. */
+    public static function recherche(): void
+    {
+        exigerRole(['admin', 'employe']);
+        header('Content-Type: application/json; charset=utf-8');
+
+        $texte = trim($_GET['q'] ?? '');
+        echo json_encode(mb_strlen($texte) < 2 ? [] : Adherent::rechercher($texte), JSON_UNESCAPED_UNICODE);
+    }
+
     public static function read(): void
     {
         exigerRole(['admin', 'employe']);
@@ -40,7 +50,7 @@ class AdherentController
             self::refuser(["Impossible d'enregistrer : " . self::messageSql($e)], '/adherent/new');
         }
 
-        flash('success', 'Adhérent ajouté : ' . $item->getNomComplet() . ' (n° ' . $item->getNumAdh() . ').');
+        flash('success', 'Adhérent ajouté : ' . $item->getNomComplet() . ' (n° ' . $item->getNumAdh() . '). Identifiant de connexion : ' . $item->getLoginPer() . '.');
         redirect('/adherent');
     }
 

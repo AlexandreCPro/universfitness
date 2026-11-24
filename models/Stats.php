@@ -4,15 +4,8 @@
  * Chiffres du tableau de bord (que des SELECT COUNT / GROUP BY).
  * Les dates sont envoyées par PHP (date('Y-m-d')) plutôt que par CURDATE() de MySQL.
  */
-class Stats
+class Stats extends Model
 {
-    private static ?PDO $pdo = null;
-
-    private static function pdo(): PDO
-    {
-        return self::$pdo ??= Database::getPdo();
-    }
-
     /** Exécute une requête qui renvoie un seul nombre (COUNT). */
     private static function compter(string $sql, array $params = []): int
     {

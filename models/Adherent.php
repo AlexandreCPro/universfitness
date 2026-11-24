@@ -14,6 +14,7 @@ class Adherent extends Personne
     private string $libelleTypeAbo;
     private string $codeInsee;      // code INSEE de la commune, '' si aucune
     private string $libelleCommune; // ex. "Brive-la-Gaillarde (19100)"
+    private ?array $reservations = null; // collection de Reservation (chargée à la demande)
 
     public function __construct(
         ?int $numAdh = null,
@@ -113,6 +114,33 @@ class Adherent extends Personne
         return $this->codeInsee;
     }
 
+    // ---- Collection : un adhérent possède une liste de réservations (relation N,N via `prevoit`) ----
+
+    /** Ajoute une réservation à la collection de cet adhérent. */
+    public function ajouterReservation(Reservation $reservation): void
+    {
+        $this->reservations ??= [];
+        $this->reservations[] = $reservation;
+    }
+
+    /** @return Reservation[]  Chargées une seule fois, la première fois qu'on les demande. */
+    public function getReservations(): array
+    {
+        if ($this->reservations === null) {
+            $this->reservations = [];
+            foreach (Reservation::getByAdherent((int)$this->getNumAdh()) as $reservation) {
+                $this->ajouterReservation($reservation);
+            }
+        }
+
+        return $this->reservations;
+    }
+
+    public function getNbReservations(): int
+    {
+        return count($this->getReservations());
+    }
+
     public function getLibelleCommune(): string
     {
         return $this->libelleCommune;
@@ -125,13 +153,72 @@ class Adherent extends Personne
     }
 
     // adherent porte directement Id_StatutAdh et Id_TypeAbo (plus de table personne)
-    protected static function select(): string
+
+    /** @return static[] */
+    public static function getAll(): array
     {
-        return 'SELECT adherent.*, s.Libelle_StatutAdh, t.Libelle_TypeAbo, c.Nom_Com, c.CodePostal_Com
-                FROM adherent
-                LEFT JOIN statut_adherent s ON s.Id_StatutAdh = adherent.Id_StatutAdh
-                LEFT JOIN type_abonnement t ON t.Id_TypeAbo = adherent.Id_TypeAbo
-                LEFT JOIN commune c ON c.Code_Insee = adherent.Code_Insee';
+        $stmt = self::pdo()->query(
+            'SELECT a.Num_Adh, a.Email_Per, a.Tel_Per, a.Nom_Per, a.Prenom_Per, a.Login_Per, a.mdp_personne,
+                       a.DateIns_Adh, a.DateFin_Adh, a.Id_StatutAdh, a.Id_TypeAbo, a.Code_Insee,
+                       s.Libelle_StatutAdh, t.Libelle_TypeAbo, c.Nom_Com, c.CodePostal_Com
+                FROM adherent a
+                LEFT JOIN statut_adherent s ON s.Id_StatutAdh = a.Id_StatutAdh
+                LEFT JOIN type_abonnement t ON t.Id_TypeAbo = a.Id_TypeAbo
+                LEFT JOIN commune c ON c.Code_Insee = a.Code_Insee
+                ORDER BY a.Num_Adh DESC'
+        );
+        return array_map(fn(array $row) => static::fromRow($row), $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    public static function getById(int $id): ?static
+    {
+        $stmt = self::pdo()->prepare(
+            'SELECT a.Num_Adh, a.Email_Per, a.Tel_Per, a.Nom_Per, a.Prenom_Per, a.Login_Per, a.mdp_personne,
+                       a.DateIns_Adh, a.DateFin_Adh, a.Id_StatutAdh, a.Id_TypeAbo, a.Code_Insee,
+                       s.Libelle_StatutAdh, t.Libelle_TypeAbo, c.Nom_Com, c.CodePostal_Com
+                FROM adherent a
+                LEFT JOIN statut_adherent s ON s.Id_StatutAdh = a.Id_StatutAdh
+                LEFT JOIN type_abonnement t ON t.Id_TypeAbo = a.Id_TypeAbo
+                LEFT JOIN commune c ON c.Code_Insee = a.Code_Insee
+                WHERE a.Num_Adh = :id'
+        );
+        $stmt->execute(['id' => $id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ? static::fromRow($row) : null;
+    }
+
+    public static function getByEmail(string $email): ?static
+    {
+        $stmt = self::pdo()->prepare(
+            'SELECT a.Num_Adh, a.Email_Per, a.Tel_Per, a.Nom_Per, a.Prenom_Per, a.Login_Per, a.mdp_personne,
+                       a.DateIns_Adh, a.DateFin_Adh, a.Id_StatutAdh, a.Id_TypeAbo, a.Code_Insee,
+                       s.Libelle_StatutAdh, t.Libelle_TypeAbo, c.Nom_Com, c.CodePostal_Com
+                FROM adherent a
+                LEFT JOIN statut_adherent s ON s.Id_StatutAdh = a.Id_StatutAdh
+                LEFT JOIN type_abonnement t ON t.Id_TypeAbo = a.Id_TypeAbo
+                LEFT JOIN commune c ON c.Code_Insee = a.Code_Insee
+                WHERE a.Email_Per = :email'
+        );
+        $stmt->execute(['email' => $email]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ? static::fromRow($row) : null;
+    }
+
+    public static function getByLogin(string $login): ?static
+    {
+        $stmt = self::pdo()->prepare(
+            'SELECT a.Num_Adh, a.Email_Per, a.Tel_Per, a.Nom_Per, a.Prenom_Per, a.Login_Per, a.mdp_personne,
+                       a.DateIns_Adh, a.DateFin_Adh, a.Id_StatutAdh, a.Id_TypeAbo, a.Code_Insee,
+                       s.Libelle_StatutAdh, t.Libelle_TypeAbo, c.Nom_Com, c.CodePostal_Com
+                FROM adherent a
+                LEFT JOIN statut_adherent s ON s.Id_StatutAdh = a.Id_StatutAdh
+                LEFT JOIN type_abonnement t ON t.Id_TypeAbo = a.Id_TypeAbo
+                LEFT JOIN commune c ON c.Code_Insee = a.Code_Insee
+                WHERE a.Login_Per = :login'
+        );
+        $stmt->execute(['login' => mb_strtolower(trim($login))]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ? static::fromRow($row) : null;
     }
 
     // Colonnes propres à adherent (les colonnes communes sont gérées par Personne)
@@ -252,7 +339,7 @@ class Adherent extends Personne
 
     protected static function fromRow(array $row): Adherent
     {
-        return new Adherent(
+        $p = new Adherent(
             (int)$row['Num_Adh'],
             $row['Email_Per'] ?? '',
             $row['Tel_Per'] ?? '',
@@ -268,5 +355,39 @@ class Adherent extends Personne
             $row['Code_Insee'] ?? '',
             isset($row['Nom_Com']) ? $row['Nom_Com'] . ' (' . $row['CodePostal_Com'] . ')' : ''
         );
+        $p->setLoginPer((string)($row['Login_Per'] ?? ''));
+        return $p;
+    }
+
+    /**
+     * Autocomplétion : adhérents ACTIFS dont le nom, le prénom ou l'identifiant commence par $texte.
+     * Même format que Commune::rechercher (id, libelle, detail).
+     */
+    public static function rechercher(string $texte, int $limite = 10): array
+    {
+        $texte = trim(preg_replace('/[%_\\\\]/', '', $texte)); // % et _ sont des jokers du LIKE : on les retire
+        if ($texte === '') {
+            return [];
+        }
+
+        $stmt = self::pdo()->prepare(
+            'SELECT Num_Adh, Nom_Per, Prenom_Per, Login_Per
+             FROM adherent
+             WHERE Id_StatutAdh = :actif
+               AND (Nom_Per LIKE :nom OR Prenom_Per LIKE :prenom OR Login_Per LIKE :login)
+             ORDER BY Nom_Per, Prenom_Per
+             LIMIT ' . $limite
+        );
+        $stmt->bindValue('actif', Reservation::STATUT_ADH_ACTIF, PDO::PARAM_INT);
+        $stmt->bindValue('nom', $texte . '%');
+        $stmt->bindValue('prenom', $texte . '%');
+        $stmt->bindValue('login', $texte . '%');
+        $stmt->execute();
+
+        return array_map(fn(array $a) => [
+            'id'      => (int)$a['Num_Adh'],
+            'libelle' => $a['Prenom_Per'] . ' ' . $a['Nom_Per'],
+            'detail'  => 'Adhérent n°' . $a['Num_Adh'] . ' · ' . $a['Login_Per'],
+        ], $stmt->fetchAll());
     }
 }

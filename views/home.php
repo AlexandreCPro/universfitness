@@ -8,9 +8,9 @@ $stats = [
 ];
 
 $disciplines = [
-    ['num' => '01', 'titre' => 'Force',        'texte' => 'Plateaux libres, racks Eleiko et accompagnement technique.',        'img' => 'force.jpg'],
-    ['num' => '02', 'titre' => 'Conditioning', 'texte' => 'Des séances intenses pour développer puissance et endurance.',     'img' => 'conditioning.jpg'],
-    ['num' => '03', 'titre' => 'Mobilité',     'texte' => 'Récupérer, bouger mieux et construire un corps durable.',           'img' => 'mobilite.jpg'],
+    ['num' => '01', 'titre' => 'Force',        'texte' => 'Plateaux libres, racks Eleiko et accompagnement technique.',        'img' => 'force.svg'],
+    ['num' => '02', 'titre' => 'Conditioning', 'texte' => 'Des séances intenses pour développer puissance et endurance.',     'img' => 'conditioning.svg'],
+    ['num' => '03', 'titre' => 'Mobilité',     'texte' => 'Récupérer, bouger mieux et construire un corps durable.',           'img' => 'mobilite.svg'],
 ];
 
 $raisons = [
@@ -46,9 +46,9 @@ $planning = [
 ];
 
 $coachs = [
-    ['nom' => 'Lina Morel',   'role' => 'Conditioning & endurance', 'img' => 'lina.jpg'],
-    ['nom' => 'Mehdi Khelifi', 'role' => 'Force & haltérophilie',    'img' => 'mehdi.jpg'],
-    ['nom' => 'Clara Rios',   'role' => 'Mobilité & récupération',   'img' => 'clara.jpg'],
+    ['nom' => 'Lina Morel',   'role' => 'Conditioning & endurance', 'img' => 'lina.svg'],
+    ['nom' => 'Mehdi Khelifi', 'role' => 'Force & haltérophilie',    'img' => 'mehdi.svg'],
+    ['nom' => 'Clara Rios',   'role' => 'Mobilité & récupération',   'img' => 'clara.svg'],
 ];
 
 $tarifs = [
@@ -109,7 +109,7 @@ $faq = [
         </div>
         <div class="cartes">
             <?php foreach ($disciplines as $d): ?>
-                <div class="carte" style="background-image: linear-gradient(to top, rgba(0,0,0,.85), transparent 60%), url('/assets/img/<?= e($d['img']) ?>');">
+                <div class="carte" style="background-image: linear-gradient(to top, rgba(0,0,0,.85), transparent 60%), url('<?= e(asset('assets/img/' . $d['img'])) ?>');">
                     <span class="num"><?= e($d['num']) ?></span>
                     <h3><?= e($d['titre']) ?></h3>
                     <p><?= e($d['texte']) ?></p>
@@ -187,7 +187,7 @@ $faq = [
         <div class="cartes">
             <?php foreach ($coachs as $c): ?>
                 <div>
-                    <div class="coach-photo" style="background-image: url('/assets/img/<?= e($c['img']) ?>');"></div>
+                    <div class="coach-photo" style="background-image: url('<?= e(asset('assets/img/' . $c['img'])) ?>');"></div>
                     <strong><?= e($c['nom']) ?></strong><br>
                     <small><?= e($c['role']) ?></small>
                 </div>

@@ -1,16 +1,8 @@
 <?php
 
 /** Table `commune` : les communes de France (liste de référence, en lecture seule). */
-class Commune
+class Commune extends Model
 {
-    private static ?PDO $pdo = null;
-
-    private static function pdo(): PDO
-    {
-        return self::$pdo ??= Database::getPdo();
-    }
-
-
     /**
      * Met un texte sous la forme stockée dans NomRecherche_Com :
      * minuscules, sans accents, et tout ce qui n'est ni lettre ni chiffre devient "-".
@@ -58,12 +50,11 @@ class Commune
         $stmt->execute(['recherche' => $recherche . '%']);
 
 
+        // Format commun à toutes les autocomplétions : id (valeur envoyée), libelle (texte affiché), detail (2e ligne)
         return array_map(fn(array $c) => [
-            'code'    => $c['Code_Insee'],
-            'nom'     => $c['Nom_Com'],
-            'cp'      => $c['CodePostal_Com'],
-            'dep'     => $c['Dep_Nom'],
-            'depCode' => $c['Dep_Code'],
+            'id'      => $c['Code_Insee'],
+            'libelle' => $c['Nom_Com'] . ' (' . $c['CodePostal_Com'] . ')',
+            'detail'  => $c['Dep_Nom'] . ' (' . $c['Dep_Code'] . ')',
         ], $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 

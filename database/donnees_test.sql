@@ -3,41 +3,41 @@
 -- Les dates sont relatives à aujourd'hui (CURDATE) : le tableau de bord est toujours "vivant".
 --
 -- COMPTES DE TEST (à supprimer avant une vraie mise en ligne) :
---   admin@univers-fitness.fr     / admin123     -> administrateur
---   employe@univers-fitness.fr   / employe123   -> employé
---   adherent@univers-fitness.fr  / adherent123  -> adhérent
+--   admin     / admin123     -> administrateur
+--   jmoreau   / employe123   -> employé
+--   jdupont   / adherent123  -> adhérent
 -- (les mots de passe sont stockés hachés avec password_hash, jamais en clair)
 
 -- Tables de référence
-INSERT INTO `role_staff` (`Id_RoleStaff`, `Libelle_Staff`, `Id_Act`) VALUES
+INSERT IGNORE INTO `role_staff` (`Id_RoleStaff`, `Libelle_Staff`, `Id_Act`) VALUES
 (1, 'Administrateur', NULL),
 (2, 'Accueil', NULL),
 (3, 'Coach', NULL);
 
-INSERT INTO `etat_materiel` (`Id_EtatMat`, `Libelle_EtatMat`) VALUES
+INSERT IGNORE INTO `etat_materiel` (`Id_EtatMat`, `Libelle_EtatMat`) VALUES
 (1, 'Disponible'),
 (2, 'Maintenance'),
 (3, 'Hors service');
 
-INSERT INTO `etat_salle` (`Id_EtatSalle`, `Libelle_EtatSalle`) VALUES
+INSERT IGNORE INTO `etat_salle` (`Id_EtatSalle`, `Libelle_EtatSalle`) VALUES
 (1, 'Ouverte'),
 (2, 'Fermée');
 
-INSERT INTO `statut_reservation` (`Id_StatutRes`, `Libelle_StatutRes`) VALUES
+INSERT IGNORE INTO `statut_reservation` (`Id_StatutRes`, `Libelle_StatutRes`) VALUES
 (1, 'Réservée'),
 (2, 'Annulée'),
 (3, 'Présente'),
 (4, 'Absente');
 
-INSERT INTO `categorie` (`Id_Cat`, `Libelle_Cat`) VALUES
+INSERT IGNORE INTO `categorie` (`Id_Cat`, `Libelle_Cat`) VALUES
 (1, 'Cardio'),
 (2, 'Musculation');
 
-INSERT INTO `marque` (`Id_Mar`, `Nom_Mar`) VALUES
+INSERT IGNORE INTO `marque` (`Id_Mar`, `Nom_Mar`) VALUES
 (1, 'Technogym'),
 (2, 'Life Fitness');
 
-INSERT INTO `modele` (`Id_Mod`, `Libelle_Mod`) VALUES
+INSERT IGNORE INTO `modele` (`Id_Mod`, `Libelle_Mod`) VALUES
 (1, 'Vélo elliptique'),
 (2, 'Tapis de course'),
 (3, 'Banc de musculation');
@@ -65,19 +65,19 @@ INSERT INTO `materiel` (`Num_Inventaire`, `Nom_Mat`, `DateAchat_Mat`, `PrixAchat
 (6, 'MAT-006', '2023-11-30',  950.00, '2026-05-05', 2, 1, 3, 2, 2);
 
 -- Adhérents de démonstration (mot de passe de tous : adherent123)
-INSERT INTO `adherent` (`Email_Per`, `Tel_Per`, `Nom_Per`, `Prenom_Per`, `mdp_personne`, `DateIns_Adh`, `DateFin_Adh`, `Id_StatutAdh`, `Id_TypeAbo`) VALUES
-('adherent@univers-fitness.fr', '0600000001', 'Dupont', 'Jean',   '$2y$10$Nest1oQQf.ExjRw.OR3/0.mpYhDArcQI19xrvoJidk4NtCWHd7eG.', CURDATE() - INTERVAL 60 DAY,  CURDATE() + INTERVAL 20 DAY,  1, 1),
-('sophie.martin@test.fr',       '0600000002', 'Martin', 'Sophie', '$2y$10$Nest1oQQf.ExjRw.OR3/0.mpYhDArcQI19xrvoJidk4NtCWHd7eG.', CURDATE() - INTERVAL 200 DAY, CURDATE() + INTERVAL 165 DAY, 1, 3),
-('karim.benali@test.fr',        '0600000003', 'Benali', 'Karim',  '$2y$10$Nest1oQQf.ExjRw.OR3/0.mpYhDArcQI19xrvoJidk4NtCWHd7eG.', CURDATE() - INTERVAL 400 DAY, CURDATE() - INTERVAL 35 DAY,  2, 3),
-('lea.petit@test.fr',           '0600000004', 'Petit',  'Léa',    '$2y$10$Nest1oQQf.ExjRw.OR3/0.mpYhDArcQI19xrvoJidk4NtCWHd7eG.', CURDATE() - INTERVAL 15 DAY,  CURDATE() + INTERVAL 75 DAY,  1, 2),
-('hugo.roux@test.fr',           '0600000005', 'Roux',   'Hugo',   '$2y$10$Nest1oQQf.ExjRw.OR3/0.mpYhDArcQI19xrvoJidk4NtCWHd7eG.', CURDATE() - INTERVAL 90 DAY,  CURDATE() + INTERVAL 5 DAY,   3, 1);
+INSERT INTO `adherent` (`Email_Per`, `Tel_Per`, `Nom_Per`, `Prenom_Per`, `Login_Per`, `mdp_personne`, `DateIns_Adh`, `DateFin_Adh`, `Id_StatutAdh`, `Id_TypeAbo`) VALUES
+('adherent@univers-fitness.fr', '0600000001', 'Dupont', 'Jean', 'jdupont',   '$2y$10$Nest1oQQf.ExjRw.OR3/0.mpYhDArcQI19xrvoJidk4NtCWHd7eG.', CURDATE() - INTERVAL 60 DAY,  CURDATE() + INTERVAL 20 DAY,  1, 1),
+('sophie.martin@test.fr',       '0600000002', 'Martin', 'Sophie', 'smartin', '$2y$10$Nest1oQQf.ExjRw.OR3/0.mpYhDArcQI19xrvoJidk4NtCWHd7eG.', CURDATE() - INTERVAL 200 DAY, CURDATE() + INTERVAL 165 DAY, 1, 3),
+('karim.benali@test.fr',        '0600000003', 'Benali', 'Karim', 'kbenali',  '$2y$10$Nest1oQQf.ExjRw.OR3/0.mpYhDArcQI19xrvoJidk4NtCWHd7eG.', CURDATE() - INTERVAL 400 DAY, CURDATE() - INTERVAL 35 DAY,  2, 3),
+('lea.petit@test.fr',           '0600000004', 'Petit',  'Léa', 'lpetit',    '$2y$10$Nest1oQQf.ExjRw.OR3/0.mpYhDArcQI19xrvoJidk4NtCWHd7eG.', CURDATE() - INTERVAL 15 DAY,  CURDATE() + INTERVAL 75 DAY,  1, 2),
+('hugo.roux@test.fr',           '0600000005', 'Roux',   'Hugo', 'hroux',   '$2y$10$Nest1oQQf.ExjRw.OR3/0.mpYhDArcQI19xrvoJidk4NtCWHd7eG.', CURDATE() - INTERVAL 90 DAY,  CURDATE() + INTERVAL 5 DAY,   3, 1);
 
 -- Comptes staff
-INSERT INTO `administrateur` (`Email_Per`, `Tel_Per`, `Nom_Per`, `Prenom_Per`, `mdp_personne`, `Id_RoleStaff`) VALUES
-('admin@univers-fitness.fr', '0600000010', 'Admin', 'Alex', '$2y$10$Yn9H1a6dZYqV2HbteWm8eOWXLcWQzbjAagcU7zsGlVbofiWP4EaIe', 1);
+INSERT INTO `administrateur` (`Email_Per`, `Tel_Per`, `Nom_Per`, `Prenom_Per`, `Login_Per`, `mdp_personne`, `Id_RoleStaff`) VALUES
+('admin@univers-fitness.fr', '0600000010', 'Admin', 'Alex', 'admin', '$2y$10$Yn9H1a6dZYqV2HbteWm8eOWXLcWQzbjAagcU7zsGlVbofiWP4EaIe', 1);
 
-INSERT INTO `employe` (`Email_Per`, `Tel_Per`, `Nom_Per`, `Prenom_Per`, `mdp_personne`, `Id_RoleStaff`) VALUES
-('employe@univers-fitness.fr', '0600000020', 'Moreau', 'Julie', '$2y$10$b8YfW4Fq8sNajVbnDsmwxuVuK38eWO7.w7obYxV3zLoKXM.wU/eyK', 2);
+INSERT INTO `employe` (`Email_Per`, `Tel_Per`, `Nom_Per`, `Prenom_Per`, `Login_Per`, `mdp_personne`, `Id_RoleStaff`) VALUES
+('employe@univers-fitness.fr', '0600000020', 'Moreau', 'Julie', 'jmoreau', '$2y$10$b8YfW4Fq8sNajVbnDsmwxuVuK38eWO7.w7obYxV3zLoKXM.wU/eyK', 2);
 
 -- Réservations (statut 1 = Réservée, 3 = Présente, 2 = Annulée) réparties sur les 7 derniers jours
 INSERT INTO `reservation` (`Id_Res`, `Date_Res`, `Heure_Res`, `Duree_Res`, `Id_StatutRes`, `Id_Act`) VALUES

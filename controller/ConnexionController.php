@@ -12,20 +12,29 @@ class ConnexionController
         include VIEWS . 'connexion.php';
     }
 
-    // Vérifie email + mot de passe dans les 3 tables et ouvre la session avec le bon rôle
+    // Vérifie identifiant + mot de passe dans les 3 tables et ouvre la session avec le bon rôle
     public static function connecter(): void
     {
-        $email = trim($_POST['email'] ?? '');
+        utilisateur(); // démarre la session si besoin
+
+        // Protection contre les essais en boucle : 5 échecs => on attend 1 minute
+        if (($_SESSION['bloque_jusqua'] ?? 0) > time()) {
+            flash('error', 'Trop de tentatives. Réessaie dans ' . ($_SESSION['bloque_jusqua'] - time()) . ' secondes.');
+            redirect('/connexion');
+        }
+
+        $login = mb_strtolower(trim($_POST['login'] ?? ''));
         $mdp   = (string)($_POST['mdp'] ?? '');
 
         // rôle => classe du modèle (chaque classe sait chercher dans sa propre table)
         $comptes = ['admin' => Admin::class, 'employe' => Employe::class, 'adherent' => Adherent::class];
 
-        if ($email !== '' && $mdp !== '') {
+        if ($login !== '' && $mdp !== '') {
             foreach ($comptes as $role => $classe) {
-                $personne = $classe::getByEmail($email);
+                $personne = $classe::getByLogin($login);
                 if ($personne !== null && $personne->verifierMotDePasse($mdp)) {
                     session_regenerate_id(true); // nouvel identifiant de session après connexion
+                    unset($_SESSION['echecs'], $_SESSION['bloque_jusqua']);
                     $_SESSION['user'] = [
                         'id'   => $personne->getIdPer(),
                         'role' => $role,
@@ -37,9 +46,15 @@ class ConnexionController
             }
         }
 
-        // Même message pour "email inconnu" et "mauvais mot de passe" (on ne révèle pas lequel)
-        flash('error', 'Email ou mot de passe incorrect.');
-        flashOld(['email' => $email]);
+        $_SESSION['echecs'] = ($_SESSION['echecs'] ?? 0) + 1;
+        if ($_SESSION['echecs'] >= 5) {
+            $_SESSION['bloque_jusqua'] = time() + 60;
+            $_SESSION['echecs'] = 0;
+        }
+
+        // Même message pour "identifiant inconnu" et "mauvais mot de passe" (on ne révèle pas lequel)
+        flash('error', 'Identifiant ou mot de passe incorrect.');
+        flashOld(['login' => $login]);
         redirect('/connexion');
     }
 

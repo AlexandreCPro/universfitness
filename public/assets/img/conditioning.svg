@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+<radialGradient id="g" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#2c2f22"/><stop offset="1" stop-color="#121212"/></radialGradient>
+<pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#ffffff" stroke-opacity=".04"/></pattern>
+</defs>
+<rect width="800" height="900" fill="url(#g)"/><rect width="800" height="900" fill="url(#grid)"/>
+<g transform="translate(0 -90)">
+
+<g fill="none" stroke="#c8ff1a" stroke-linecap="round">
+  <path d="M-20 300q80 -90 160 0t160 0 160 0 160 0 160 0" stroke-width="16" stroke-opacity=".85"/>
+  <path d="M-20 360q80 90 160 0t160 0 160 0 160 0 160 0" stroke-width="16" stroke-opacity=".45"/>
+</g>
+<g transform="translate(400 560)">
+  <path d="M-70 -130a70 70 0 0 1 140 0" fill="none" stroke="#c8ff1a" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="0" cy="40" r="125" fill="#c8ff1a"/>
+  <circle cx="0" cy="40" r="125" fill="none" stroke="#000" stroke-opacity=".15" stroke-width="10"/>
+  <path d="M12 -20L-28 50h32l-14 60 52 -80h-34z" fill="#121212"/>
+</g>
+<ellipse cx="400" cy="740" rx="200" ry="18" fill="#000" fill-opacity=".4"/>
+</g>
+<text x="400" y="150" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="60" fill="#fff" fill-opacity=".08" letter-spacing="8">CONDITIONING</text>
+</svg>

@@ -58,14 +58,7 @@ $v = [
 
     <div class="form-group">
         <label for="commune">Commune</label>
-        <div class="recherche-commune" data-url="<?= url('/commune/recherche') ?>">
-            <input type="text" id="commune" name="commune" value="<?= e($v['commune']) ?>" class="form-control"
-                   maxlength="100" autocomplete="off" placeholder="Tape au moins 3 lettres (ex. bri)"
-                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="resultats-commune">
-            <div id="resultats-commune" class="resultats" role="listbox" hidden></div>
-        </div>
-        <input type="hidden" id="codeInsee" name="codeInsee" value="<?= e($v['codeInsee']) ?>">
-        <small id="messageCommune" class="muted" aria-live="polite"></small>
+        <?= champAutocomplete('commune', 'codeInsee', url('/commune/recherche'), $v['commune'], $v['codeInsee'], 3, 'Tape au moins 3 lettres (ex. bri)') ?>
     </div>
 
     <div class="form-group">

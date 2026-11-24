@@ -7,19 +7,12 @@
  *
  * Chaque classe fille doit définir :
  *  - const TABLE  / const COL_ID  (nom de la table et de sa clé primaire)
- *  - select()               : requête SELECT de base (colonnes qualifiées par le nom de table)
+ *  - getAll / getById / getByEmail / getByLogin : requêtes SELECT préparées, avec la liste des colonnes
  *  - fromRow(array)         : construit l'objet à partir d'une ligne
  *  - champsSpecifiques()    : colonnes propres à la fille [colonne => valeur]
  */
-abstract class Personne
+abstract class Personne extends Model
 {
-    private static ?PDO $pdo = null;
-
-    protected static function pdo(): PDO
-    {
-        return self::$pdo ??= Database::getPdo();
-    }
-
     /** Valeur de la clé primaire de la table fille (Num_Adh, Num_Admin ou Num_Emp). */
     protected ?int $idPer;
     protected string $emailPer;
@@ -27,6 +20,7 @@ abstract class Personne
     protected string $nomPer;
     protected string $prenomPer;
     protected string $mdpPersonne; // hash du mot de passe (password_hash)
+    protected string $loginPer = ''; // identifiant de connexion (ex : jdupont), généré automatiquement
 
     public function __construct(?int $idPer = null, string $emailPer = '', string $telPer = '', string $nomPer = '', string $prenomPer = '', string $mdpPersonne = '')
     {
@@ -39,7 +33,6 @@ abstract class Personne
     }
 
     // ---- À fournir par les classes filles ----
-    abstract protected static function select(): string;
     abstract protected static function fromRow(array $row): Personne;
     abstract protected function champsSpecifiques(): array;
 
@@ -89,6 +82,16 @@ abstract class Personne
         $this->prenomPer = $prenomPer;
     }
 
+    public function getLoginPer(): string
+    {
+        return $this->loginPer;
+    }
+
+    public function setLoginPer(string $loginPer): void
+    {
+        $this->loginPer = $loginPer;
+    }
+
     public function getNomComplet(): string
     {
         return trim($this->prenomPer . ' ' . $this->nomPer);
@@ -110,30 +113,17 @@ abstract class Personne
         return password_verify($motDePasseClair, $this->mdpPersonne);
     }
 
-    // ---- Lecture (utilise TABLE / COL_ID / select() / fromRow() de la classe fille) ----
+    // ---- Lecture : chaque classe fille écrit ses propres requêtes préparées (colonnes listées, pas de SELECT *) ----
 
     /** @return static[] */
-    public static function getAll(): array
-    {
-        $stmt = self::pdo()->query(static::select() . ' ORDER BY ' . static::TABLE . '.' . static::COL_ID . ' DESC');
-        return array_map(fn(array $row) => static::fromRow($row), $stmt->fetchAll(PDO::FETCH_ASSOC));
-    }
+    abstract public static function getAll(): array;
 
-    public static function getById(int $id): ?static
-    {
-        $stmt = self::pdo()->prepare(static::select() . ' WHERE ' . static::TABLE . '.' . static::COL_ID . ' = :id');
-        $stmt->execute(['id' => $id]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        return $row ? static::fromRow($row) : null;
-    }
+    abstract public static function getById(int $id): ?static;
 
-    public static function getByEmail(string $email): ?static
-    {
-        $stmt = self::pdo()->prepare(static::select() . ' WHERE ' . static::TABLE . '.Email_Per = :email');
-        $stmt->execute(['email' => $email]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        return $row ? static::fromRow($row) : null;
-    }
+    abstract public static function getByEmail(string $email): ?static;
+
+    /** Recherche par identifiant de connexion (le login est toujours stocké en minuscules). */
+    abstract public static function getByLogin(string $login): ?static;
 
     // ---- Écriture ----
 
@@ -145,6 +135,7 @@ abstract class Personne
             'Tel_Per'      => $this->telPer !== '' ? $this->telPer : null,
             'Nom_Per'      => $this->nomPer,
             'Prenom_Per'   => $this->prenomPer,
+            'Login_Per'    => $this->loginPer !== '' ? $this->loginPer : null,
             'mdp_personne' => $this->mdpPersonne,
         ] + $this->champsSpecifiques();
     }
@@ -152,6 +143,9 @@ abstract class Personne
     // Une seule table => une seule requête, donc pas besoin de transaction
     public function insert(): bool
     {
+        if ($this->loginPer === '') {
+            $this->loginPer = self::genererLogin($this->prenomPer, $this->nomPer);
+        }
         $cols = $this->colonnes();
         $sql  = 'INSERT INTO ' . static::TABLE
               . ' (' . implode(', ', array_keys($cols)) . ')'
@@ -167,6 +161,13 @@ abstract class Personne
 
     public function update(): bool
     {
+        // Le formulaire ne contient pas le login : on garde celui qui est déjà en base
+        if ($this->loginPer === '') {
+            $actuel = static::getById((int)$this->idPer);
+            $this->loginPer = ($actuel !== null && $actuel->loginPer !== '')
+                ? $actuel->loginPer
+                : self::genererLogin($this->prenomPer, $this->nomPer);
+        }
         $cols = $this->colonnes();
         $set  = implode(', ', array_map(fn(string $c) => "$c = :$c", array_keys($cols)));
         $sql  = 'UPDATE ' . static::TABLE . " SET $set WHERE " . static::COL_ID . ' = :idPer';
@@ -186,26 +187,55 @@ abstract class Personne
      * L'email doit être unique sur les 3 tables (adherent, administrateur, employe),
      * en ignorant la ligne en cours de modification dans la table de la classe appelante.
      */
-    protected static function emailPris(string $email, ?int $id): bool
+    private static function valeurPrise(string $colonne, string $valeur, ?int $id): bool
     {
-        $tables = ['adherent' => 'Num_Adh', 'administrateur' => 'Num_Admin', 'employe' => 'Num_Emp'];
+        // Une requête par table. La ligne en cours de modification n'est ignorée que dans la table
+        // de la classe appelante (id 0 = aucune ligne ignorée).
+        $requetes = match ($colonne) {
+            'Email_Per' => [
+                'adherent'       => 'SELECT 1 FROM adherent WHERE Email_Per = :valeur AND Num_Adh <> :id LIMIT 1',
+                'administrateur' => 'SELECT 1 FROM administrateur WHERE Email_Per = :valeur AND Num_Admin <> :id LIMIT 1',
+                'employe'        => 'SELECT 1 FROM employe WHERE Email_Per = :valeur AND Num_Emp <> :id LIMIT 1',
+            ],
+            'Login_Per' => [
+                'adherent'       => 'SELECT 1 FROM adherent WHERE Login_Per = :valeur AND Num_Adh <> :id LIMIT 1',
+                'administrateur' => 'SELECT 1 FROM administrateur WHERE Login_Per = :valeur AND Num_Admin <> :id LIMIT 1',
+                'employe'        => 'SELECT 1 FROM employe WHERE Login_Per = :valeur AND Num_Emp <> :id LIMIT 1',
+            ],
+        };
 
-        foreach ($tables as $table => $colId) {
-            $sql    = "SELECT 1 FROM $table WHERE Email_Per = :email";
-            $params = ['email' => $email];
-
-            if ($table === static::TABLE && $id !== null) {
-                $sql .= " AND $colId <> :id";
-                $params['id'] = $id;
-            }
-
-            $stmt = self::pdo()->prepare($sql . ' LIMIT 1');
-            $stmt->execute($params);
+        foreach ($requetes as $table => $sql) {
+            $stmt = self::pdo()->prepare($sql);
+            $stmt->execute(['valeur' => $valeur, 'id' => ($table === static::TABLE) ? ($id ?? 0) : 0]);
             if ($stmt->fetchColumn() !== false) {
                 return true;
             }
         }
         return false;
+    }
+
+    protected static function emailPris(string $email, ?int $id): bool
+    {
+        return self::valeurPrise('Email_Per', $email, $id);
+    }
+
+    /**
+     * Identifiant de connexion automatique : initiale du prénom + nom, en minuscules, sans accents
+     * ni espaces ("Jean Dupont" => "jdupont"). S'il existe déjà (dans l'une des 3 tables) : jdupont2, jdupont3...
+     */
+    protected static function genererLogin(string $prenom, string $nom): string
+    {
+        $nettoyer = fn(string $t) => str_replace('-', '', Commune::normaliser($t));
+        $base = substr($nettoyer(mb_substr($prenom, 0, 1)) . $nettoyer($nom), 0, 25);
+        if ($base === '') {
+            $base = 'user';
+        }
+
+        $login = $base;
+        for ($n = 2; self::valeurPrise('Login_Per', $login, null); $n++) {
+            $login = $base . $n;
+        }
+        return $login;
     }
 
     /**

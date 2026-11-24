@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+<radialGradient id="g" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#2c2f22"/><stop offset="1" stop-color="#121212"/></radialGradient>
+<pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#ffffff" stroke-opacity=".04"/></pattern>
+</defs>
+<rect width="800" height="900" fill="url(#g)"/><rect width="800" height="900" fill="url(#grid)"/>
+
+<g stroke="#c8ff1a" stroke-width="10" stroke-linecap="round" fill="none">
+  <path d="M170 700V260M630 700V260" stroke-opacity=".35"/>
+  <path d="M170 330h40M630 330h-40" stroke-opacity=".35"/>
+  <path d="M60 420H740" stroke-width="14"/>
+</g>
+<g fill="#c8ff1a">
+  <rect x="150" y="300" width="34" height="240" rx="8"/><rect x="192" y="330" width="26" height="180" rx="8" fill-opacity=".75"/><rect x="226" y="360" width="20" height="120" rx="6" fill-opacity=".5"/>
+  <rect x="616" y="300" width="34" height="240" rx="8"/><rect x="582" y="330" width="26" height="180" rx="8" fill-opacity=".75"/><rect x="554" y="360" width="20" height="120" rx="6" fill-opacity=".5"/>
+</g>
+<ellipse cx="400" cy="760" rx="280" ry="22" fill="#000" fill-opacity=".4"/>
+<text x="400" y="190" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="64" fill="#fff" fill-opacity=".08" letter-spacing="14">FORCE</text>
+</svg>

@@ -36,9 +36,35 @@ class Admin extends Personne
         $this->idRoleStaff = $idRoleStaff;
     }
 
-    protected static function select(): string
+    /** @return static[] */
+    public static function getAll(): array
     {
-        return 'SELECT administrateur.* FROM administrateur';
+        $stmt = self::pdo()->query('SELECT a.Num_Admin, a.Email_Per, a.Tel_Per, a.Nom_Per, a.Prenom_Per, a.Login_Per, a.mdp_personne, a.Id_RoleStaff FROM administrateur a ORDER BY a.Num_Admin DESC');
+        return array_map(fn(array $row) => static::fromRow($row), $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    public static function getById(int $id): ?static
+    {
+        $stmt = self::pdo()->prepare('SELECT a.Num_Admin, a.Email_Per, a.Tel_Per, a.Nom_Per, a.Prenom_Per, a.Login_Per, a.mdp_personne, a.Id_RoleStaff FROM administrateur a WHERE a.Num_Admin = :id');
+        $stmt->execute(['id' => $id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ? static::fromRow($row) : null;
+    }
+
+    public static function getByEmail(string $email): ?static
+    {
+        $stmt = self::pdo()->prepare('SELECT a.Num_Admin, a.Email_Per, a.Tel_Per, a.Nom_Per, a.Prenom_Per, a.Login_Per, a.mdp_personne, a.Id_RoleStaff FROM administrateur a WHERE a.Email_Per = :email');
+        $stmt->execute(['email' => $email]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ? static::fromRow($row) : null;
+    }
+
+    public static function getByLogin(string $login): ?static
+    {
+        $stmt = self::pdo()->prepare('SELECT a.Num_Admin, a.Email_Per, a.Tel_Per, a.Nom_Per, a.Prenom_Per, a.Login_Per, a.mdp_personne, a.Id_RoleStaff FROM administrateur a WHERE a.Login_Per = :login');
+        $stmt->execute(['login' => mb_strtolower(trim($login))]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ? static::fromRow($row) : null;
     }
 
     // Colonne propre à administrateur (les colonnes communes sont gérées par Personne)
@@ -73,7 +99,7 @@ class Admin extends Personne
 
     protected static function fromRow(array $row): Admin
     {
-        return new Admin(
+        $p = new Admin(
             (int)$row['Num_Admin'],
             $row['Email_Per'] ?? '',
             $row['Tel_Per'] ?? '',
@@ -82,5 +108,7 @@ class Admin extends Personne
             $row['mdp_personne'] ?? '',
             (int)$row['Id_RoleStaff']
         );
+        $p->setLoginPer((string)($row['Login_Per'] ?? ''));
+        return $p;
     }
 }
