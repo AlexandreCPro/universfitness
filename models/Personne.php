@@ -11,8 +11,10 @@
  *  - fromRow(array)         : construit l'objet à partir d'une ligne
  *  - champsSpecifiques()    : colonnes propres à la fille [colonne => valeur]
  */
-abstract class Personne extends Model
+abstract class Personne
 {
+    use AccesBdd;
+
     /** Valeur de la clé primaire de la table fille (Num_Adh, Num_Admin ou Num_Emp). */
     protected ?int $idPer;
     protected string $emailPer;

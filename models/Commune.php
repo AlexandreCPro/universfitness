@@ -1,8 +1,10 @@
 <?php
 
 /** Table `commune` : les communes de France (liste de référence, en lecture seule). */
-class Commune extends Model
+class Commune
 {
+    use AccesBdd;
+
     /**
      * Met un texte sous la forme stockée dans NomRecherche_Com :
      * minuscules, sans accents, et tout ce qui n'est ni lettre ni chiffre devient "-".

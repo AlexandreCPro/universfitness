@@ -1,8 +1,10 @@
 <?php
 
 /** Table `activite` : une activité proposée par la salle (Yoga, Zumba...). */
-class Activite extends Model
+class Activite
 {
+    use AccesBdd;
+
     private ?int $id;
     private string $nom;
     private int $capacite;

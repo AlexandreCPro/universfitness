@@ -1,8 +1,10 @@
 <?php
 
 /** Table `role_staff` : rôles proposés aux employés et administrateurs (Accueil, Coach...). */
-class RoleStaff extends Model
+class RoleStaff
 {
+    use AccesBdd;
+
     private ?int $id;
     private string $libelle;
     private ?int $idAct;          // activité encadrée (facultatif)

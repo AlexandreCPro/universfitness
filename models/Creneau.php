@@ -4,8 +4,10 @@
  * Planning des créneaux : un créneau = une activité, dans une salle, à une date et une heure.
  * Les réservations des adhérents qui partagent la même salle / activité / date / heure sont regroupées.
  */
-class Creneau extends Model
+class Creneau
 {
+    use AccesBdd;
+
     /**
      * Créneaux à partir d'une date, avec le nombre d'inscrits (réservations non annulées).
      * @return array[]  chaque ligne : Date_Res, Heure_Res, Duree_Res, Id_Salle, Nom_Salle, Id_Act, Nom_Act, places, inscrits

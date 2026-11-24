@@ -1,8 +1,10 @@
 <?php
 
 /** Table `salle` : une salle de la salle de sport (cardio, musculation, cours collectifs...). */
-class Salle extends Model
+class Salle
 {
+    use AccesBdd;
+
     private ?int $id;
     private string $nom;
     private int $capacite;

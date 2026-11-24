@@ -36,7 +36,7 @@ L'identifiant est généré automatiquement à la création d'une personne : ini
 
 - **POO** : propriétés `private`, accès par getters/setters ; `Personne` (abstraite) est la classe mère d'`Adherent`, `Admin` et `Employe`.
 - **Singleton** : `models/Database.php` (constructeur privé, `getInstance()`, clonage interdit) : une seule connexion PDO pour toute l'application.
-- **Réutilisabilité** : `models/Model.php` donne `pdo()` à tous les modèles ; `autocomplete.js` + `champAutocomplete()` servent pour toutes les autocomplétions ; `options()`, `refuser()`, `messageSql()` sont partagés par les contrôleurs.
+- **Réutilisabilité** : le trait `models/AccesBdd.php` (`use AccesBdd;`) donne `pdo()` à tous les modèles ; `autocomplete.js` + `champAutocomplete()` servent pour toutes les autocomplétions ; `options()`, `refuser()`, `messageSql()` sont partagés par les contrôleurs.
 - **MVC** : 1 modèle + 1 contrôleur + plusieurs vues (`index`, `new`, `edit`, `show`, `_form`) par entité.
 - **Relations 1,N** : clé étrangère dans la table fille. Liste déroulante quand la liste est courte (état, statut, salle, activité...), autocomplétion quand elle est longue (communes, adhérents).
 - **Relation N,N** : l'adhérent contient une collection de réservations (`Adherent::getReservations()`, `ajouterReservation()`), affichée sur sa fiche.

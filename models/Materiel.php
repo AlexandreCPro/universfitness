@@ -1,8 +1,10 @@
 <?php
 
 /** Table `materiel` : un équipement de la salle de sport (tapis, vélo, banc...). */
-class Materiel extends Model
+class Materiel
 {
+    use AccesBdd;
+
     private const LABELS = [
         'idSalle' => 'La salle', 'idEtat' => "L'état", 'idMod' => 'Le modèle', 'idCat' => 'La catégorie', 'idMar' => 'La marque',
     ];

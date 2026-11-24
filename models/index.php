@@ -1,7 +1,7 @@
 <?php
 
 include __DIR__ . '/Database.php';
-include __DIR__ . '/Model.php';
+include __DIR__ . '/AccesBdd.php';
 include __DIR__ . '/Personne.php';
 include __DIR__ . '/Adherent.php';
 include __DIR__ . '/Admin.php';

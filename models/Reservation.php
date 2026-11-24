@@ -4,8 +4,10 @@
  * Une réservation = un adhérent (table `prevoit`) qui réserve une activité à une date et une heure,
  * dans une salle (table `creneau`). Les 3 tables sont modifiées ensemble dans une transaction.
  */
-class Reservation extends Model
+class Reservation
 {
+    use AccesBdd;
+
     public const STATUT_RESERVEE = 1;
     public const STATUT_ANNULEE  = 2;
     public const STATUT_ADH_ACTIF = 1;   // statut_adherent : Actif
