@@ -18,6 +18,7 @@ $avecMenu = $estAdmin || $estAdherent;   // admin et adhérent ont un menu laté
     <link rel="stylesheet" href="<?= asset('assets/tabulator/tabulator_midnight.min.css') ?>">
     <!-- Thème clair / sombre : chargé ici pour appliquer le choix AVANT l'affichage (pas de flash) -->
     <script src="<?= asset('js/theme.js') ?>"></script>
+    <script src="<?= asset('js/mdp-oeil.js') ?>"></script>
 </head>
 <body class="<?= $avecMenu ? 'avec-sidebar' : '' ?>">
 <?php if ($avecMenu): ?>

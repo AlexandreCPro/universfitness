@@ -169,6 +169,7 @@ $connecte = utilisateur();
         }
     </style>
     <script src="<?= e(asset('js/theme.js')) ?>"></script>
+    <script src="<?= e(asset('js/mdp-oeil.js')) ?>"></script>
 </head>
 
 
