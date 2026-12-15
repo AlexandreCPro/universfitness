@@ -33,6 +33,8 @@ function asset(string $path): string
 
 function redirect(string $path): void
 {
+    // Un formulaire POST vient de réussir : on le note dans le journal d'activité (un seul point d'accrochage pour tout le site)
+    Journal::enregistrerSucces($_SERVER['PATH_INFO'] ?? '/');
     header('Location: ' . url($path));
     exit;
 }
@@ -105,11 +107,13 @@ function utilisateur(): ?array
 {
     if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 
-    // Sans aucune action pendant 2 h, on déconnecte (un poste laissé ouvert ne reste pas connecté indéfiniment)
+    // Sans aucune action pendant N minutes (paramètre « inactivite_minutes », 120 par défaut), on déconnecte :
+    // un poste laissé ouvert ne reste pas connecté indéfiniment
     if (isset($_SESSION['user'])) {
-        if (time() - ($_SESSION['activite'] ?? time()) > 7200) {
+        $limite = Parametre::valeur('inactivite_minutes') * 60;
+        if (time() - ($_SESSION['activite'] ?? time()) > $limite) {
             unset($_SESSION['user'], $_SESSION['activite']);
-            flash('info', 'Tu as été déconnecté après 2 heures d\'inactivité.');
+            flash('info', 'Tu as été déconnecté après ' . Parametre::valeur('inactivite_minutes') . ' minutes d\'inactivité.');
             return null;
         }
         $_SESSION['activite'] = time();
@@ -136,6 +140,7 @@ function exigerRole(array $roles): void
         redirect('/connexion');
     }
     if (!in_array($user['role'], $roles, true)) {
+        Journal::ecrire('Accès refusé', '', $_SERVER['PATH_INFO'] ?? '');
         flash('error', "Tu n'as pas accès à cette page.");
         redirect(accueilRole($user['role']));
     }

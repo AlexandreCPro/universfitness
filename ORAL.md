@@ -254,6 +254,41 @@ $erreurs = $adh->erreursSouscription($idType);                       // le prix 
 
 ---
 
+## 4 quinquies. Journal d'activité, droits et paramètres (administrateur)
+
+### Le journal d'activité (`/journal`)
+
+**Le MCD a été complété : 1 table `journal_activite`** (`migration_journal_parametres.sql`) : date et heure, id + nom + rôle de la personne, action, objet, détail, adresse IP. **Pas de clé étrangère, volontairement** : une ligne du journal doit rester même si la personne ou l'objet est supprimé ensuite (c'est une trace, pas une relation).
+
+**Comment il se remplit : 3 points d'accrochage, pas un appel dans chaque contrôleur** (sinon on oublierait une page) :
+- `redirect()` (`core/functions.php`) : après **chaque formulaire POST qui a réussi** (un message « success » est en session), `Journal::enregistrerSucces()` écrit la ligne. L'action vient de l'adresse (`/store` = Création, `/update` = Modification, `/destroy` = Suppression, `/souscrire` = Paiement, `/reserver` = Réservation...), le détail est le message déjà affiché à l'utilisateur ;
+- `ConnexionController` : **échec de connexion** (identifiant tenté, **jamais le mot de passe**) et **déconnexion** (écrite avant de vider la session, sinon on ne saurait plus qui part) ;
+- `exigerRole()` : **accès refusé** (quelqu'un a essayé d'ouvrir une page qui n'est pas pour lui : c'est ce qu'on veut voir dans un journal de sécurité).
+
+**Ce qu'on ne journalise pas :** les consultations (GET) et les formulaires refusés par la validation (pas des actions réussies).
+
+**Règles :** le journal est en **ajout seulement** (aucune route pour le modifier ou le supprimer). `Journal::ecrire()` ne fait **jamais planter** le site : si l'écriture échoue, on note l'erreur dans le journal du serveur et on continue. Page **admin uniquement**, avec filtres (action, rôle, nom, période), 30 lignes par page. Les filtres sont nettoyés (`Journal::filtres()` : date valide ou ignorée, rôle dans une liste fermée, jokers `%` et `_` retirés) et tous les affichages passent par `e()` (un identifiant tenté contenant du HTML s'affiche comme du texte).
+
+### Droits et paramètres (`/parametre`)
+
+**Les droits** : les droits sont **fixes dans le code** (chaque contrôleur commence par `exigerRole([...])`). La page montre la **matrice** des droits par rôle (`models/Droits.php`), en lecture seule. L'administrateur choisit le rôle de chaque personne (page Utilisateurs & rôles) mais ne peut pas inventer de droit : c'est volontaire (des droits modifiables en base sont une faille possible : si la table est modifiée, les protections tombent). **La matrice est testée** : un test appelle une page de chaque ligne avec chaque rôle et vérifie que le code réel correspond à ce que la matrice affiche.
+
+**Les paramètres** : 1 table `parametre` (clé, valeur) pour 4 réglages modifiables :
+
+| Réglage | Défaut | Bornes | Utilisé par |
+|---|---|---|---|
+| `cours_performance` | 8 | 1 à 31 | `TypeAbonnement::coursParMoisDe()` (quota de réservations) |
+| `avance_max_mois` | 3 | 1 à 12 | `Adherent::moisAvanceMax()` (paiement d'avance) |
+| `delai_maintenance_mois` | 6 | 1 à 24 | `Stats`, `MaterielController` (« maintenance à prévoir ») |
+| `inactivite_minutes` | 120 | 5 à 480 | `utilisateur()` (déconnexion automatique) |
+
+- Les libellés, valeurs par défaut et **bornes sont dans le code** (`Parametre::REGLAGES`), pas dans la base ni dans le formulaire : on ne fait confiance à aucun des deux. Une valeur hors bornes est refusée à l'enregistrement **et** ignorée à la lecture (retour à la valeur par défaut).
+- Seules les clés de `REGLAGES` sont acceptées (impossible d'ajouter une clé inventée).
+- `Parametre::valeur()` lit la base **une seule fois par requête** (cache `static`) et utilise la valeur par défaut si la table n'existe pas encore (migration pas importée) : le site ne plante pas.
+- Chaque modification est écrite dans le journal par le mécanisme général (« Délai... : 6 → 12 mois »).
+
+---
+
 ## 5. Sécurité : attaque → protection → où
 
 | Attaque | Comment le site s'en protège | Où |
@@ -317,6 +352,12 @@ $erreurs = $adh->erreursSouscription($idType);                       // le prix 
 
 **Pourquoi 3 tables de maintenance alors que le MCD était fixé ?** Il n'y avait aucun moyen d'enregistrer la panne (description, date, priorité, suivi, historique). L'ajout est isolé (il ne touche à aucune table existante) et a été validé avant de le faire.
 
+**Pourquoi le journal n'a pas de clé étrangère ?** Une ligne du journal doit survivre à la suppression de la personne ou de l'objet concerné. Avec une clé étrangère, on ne pourrait plus supprimer un adhérent qui a une trace, ou on perdrait la trace.
+
+**Pourquoi le journal est écrit dans `redirect()` et pas dans chaque contrôleur ?** Il y a une vingtaine d'actions : un appel par contrôleur serait oublié tôt ou tard. Toute action réussie se termine par un `redirect()`, donc un seul endroit suffit et couvre aussi les futures pages.
+
+**Pourquoi les droits ne sont pas modifiables dans la base ?** Un droit modifiable en base, c'est une protection qu'on peut désactiver en modifiant une ligne (SQL injection, compte admin piraté). Les droits restent dans le code ; la base ne contient que des réglages sans danger, avec des bornes.
+
 **Pourquoi une transaction quand on déclare une panne ?** Elle écrit dans 2 tables (`maintenance` et l'état du `materiel`) : si la 2e requête échoue, la 1re est annulée, on ne peut pas avoir une panne enregistrée avec un matériel encore « Disponible ».
 
 **Pourquoi les 4 listes (marque, modèle...) n'ont pas chacune leur code ?** Elles ont exactement la même forme : un trait `Referentiel` (modèle) et un trait `GestionReferentiel` (contrôleur) évitent d'écrire 4 fois le même code.
@@ -344,5 +385,6 @@ Comptes : `admin / admin123` · `jmoreau / employe123` · `jdupont / adherent123
 - Pas encore de page « Mon profil » pour que l'adhérent modifie ses coordonnées.
 - Pas de limite d'heure pour annuler (on peut annuler jusqu'au début du cours).
 - Tagline des formules (« Pour s'entraîner librement ») non stockée : le MCD n'a pas de colonne pour ça.
+- Le journal n'est pas purgé (il grossit) et ne garde pas l'ancienne valeur des champs modifiés, seulement le message affiché. Les droits ne sont pas modifiables depuis le site.
 - La maintenance ne peut pas être supprimée ni rouverte (choix voulu : historique). Pas de notification quand une panne est déclarée.
 - `Content-Security-Policy` et cookie `Secure` à ajouter à la mise en ligne.

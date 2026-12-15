@@ -63,6 +63,11 @@ $router->get('/materiel/edit',       fn() => MaterielController::update());
 $router->patch('/materiel/update',   fn() => MaterielController::update());
 $router->delete('/materiel/destroy', fn() => MaterielController::delete());
 
+// --- Journal d'activité (lecture seule) et droits / paramètres : administrateur ---
+$router->get('/journal',            fn() => JournalController::read());
+$router->get('/parametre',          fn() => ParametreController::read());
+$router->patch('/parametre/update', fn() => ParametreController::update());
+
 // --- Maintenance du matériel (pas de suppression : on garde l'historique) ---
 $router->get('/maintenance',          fn() => MaintenanceController::read());
 $router->get('/maintenance/new',      fn() => MaintenanceController::create());

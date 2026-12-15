@@ -10,11 +10,17 @@ class TypeAbonnement
     use AccesBdd;
 
     /**
-     * Cours collectifs autorisés par mois, selon la formule (clé = Id_TypeAbo).
-     * 0 = aucun cours ; une formule absente de la liste = cours illimités.
-     * Essentiel (1) : aucun, Performance (2) : 8, Illimité (3) : illimité.
+     * Cours collectifs autorisés par mois, selon la numéro de la formule. null = illimité.
+     * Essentiel (1) : aucun, Performance (2) : valeur du paramètre « cours_performance » (8 par défaut, réglable par l'admin), Illimité (3) : illimité.
      */
-    public const COURS_PAR_MOIS = [1 => 0, 2 => 8];
+    public static function coursParMoisDe(int $idFormule): ?int
+    {
+        return match ($idFormule) {
+            1       => 0,
+            2       => Parametre::valeur('cours_performance'),
+            default => null,
+        };
+    }
 
     private ?int $id;
     private string $libelle;
@@ -50,7 +56,7 @@ class TypeAbonnement
     /** Nombre de cours collectifs par mois : null = illimité. */
     public function getCoursParMois(): ?int
     {
-        return self::COURS_PAR_MOIS[$this->id] ?? null;
+        return self::coursParMoisDe((int)$this->id);
     }
 
     // ---- Collection : une formule contient plusieurs offres (avantages) ----

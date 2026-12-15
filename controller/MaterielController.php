@@ -43,7 +43,7 @@ class MaterielController
         $items   = Materiel::getAll($idSalle, $idEtat);
         $salles  = Materiel::getListe('idSalle');
         $etats   = Materiel::getListe('idEtat');
-        $limite  = date('Y-m-d', strtotime('-6 months')); // maintenance "à prévoir" au-delà de 6 mois
+        $limite  = date('Y-m-d', strtotime('-' . Parametre::valeur('delai_maintenance_mois') . ' months')); // maintenance "à prévoir" au-delà du délai réglé par l'admin
         view('materiel/index', compact('items', 'salles', 'etats', 'idSalle', 'idEtat', 'limite'));
     }
 

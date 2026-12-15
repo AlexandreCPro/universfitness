@@ -75,12 +75,12 @@ class Stats
         );
     }
 
-    /** Matériel dont la dernière maintenance date de plus de 6 mois (ou jamais faite). */
+    /** Matériel dont la dernière maintenance date de plus de N mois (paramètre delai_maintenance_mois, 6 par défaut) (ou jamais faite). */
     public static function nbMaterielAPrevoir(): int
     {
         return self::compter(
             'SELECT COUNT(*) FROM materiel WHERE DateDerniereMaintenance_Mat IS NULL OR DateDerniereMaintenance_Mat < :limite',
-            ['limite' => date('Y-m-d', strtotime('-6 months'))]
+            ['limite' => date('Y-m-d', strtotime('-' . Parametre::valeur('delai_maintenance_mois') . ' months'))]
         );
     }
 
@@ -95,7 +95,7 @@ class Stats
              ORDER BY m.DateDerniereMaintenance_Mat, m.Num_Inventaire
              LIMIT ' . (int)$nb
         );
-        $stmt->execute(['limite' => date('Y-m-d', strtotime('-6 months'))]);
+        $stmt->execute(['limite' => date('Y-m-d', strtotime('-' . Parametre::valeur('delai_maintenance_mois') . ' months'))]);
         return $stmt->fetchAll();
     }
 

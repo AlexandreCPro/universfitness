@@ -42,6 +42,8 @@ $avecMenu = $estAdmin || $estAdherent;   // admin et adhérent ont un menu laté
                 <a href="<?= url('/reservation') ?>" class="sb-link <?= isActive(['/reservation', '/reservation/new', '/reservation/edit']) ?>">Réservations</a>
                 <a href="<?= url('/materiel') ?>" class="sb-link <?= isActive(['/materiel', '/materiel/show', '/materiel/new', '/materiel/edit', '/maintenance', '/maintenance/new', '/maintenance/edit', '/marque', '/marque/edit', '/modele', '/modele/edit', '/categorie', '/categorie/edit', '/etatmat', '/etatmat/edit']) ?>">Matériel</a>
                 <a href="<?= url('/abonnement') ?>" class="sb-link <?= isActive(['/abonnement', '/abonnement/new', '/abonnement/edit']) ?>">Abonnements</a>
+                <a href="<?= url('/journal') ?>" class="sb-link <?= isActive(['/journal']) ?>">Journal d'activité</a>
+                <a href="<?= url('/parametre') ?>" class="sb-link <?= isActive(['/parametre']) ?>">Droits &amp; paramètres</a>
                 <a href="<?= url('/employe') ?>" class="sb-link <?= isActive(['/employe', '/employe/new', '/employe/edit', '/administrateur', '/administrateur/new', '/administrateur/edit', '/role', '/role/new', '/role/edit']) ?>">Utilisateurs &amp; rôles</a>
             </nav>
 <?php endif; ?>

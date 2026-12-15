@@ -359,7 +359,7 @@ class Reservation
         }
 
         // 3) Quota de cours de la formule (Essentiel : aucun, Performance : 8 par mois, Illimité : sans limite)
-        $quota = TypeAbonnement::COURS_PAR_MOIS[(int)$adh['Id_TypeAbo']] ?? null;
+        $quota = TypeAbonnement::coursParMoisDe((int)$adh['Id_TypeAbo']);
         if ($quota !== null && self::compterDuMois($idAdh, $date, $id ?? 0) >= $quota) {
             $errors[] = $quota === 0
                 ? "La formule de cet adhérent ne comprend pas de cours collectifs : il doit passer à une formule supérieure."

@@ -11,8 +11,11 @@ class Adherent extends Personne
     public const STATUT_EXPIRE   = 2;
     public const STATUT_SUSPENDU = 3;
 
-    // On ne peut pas payer plus de 3 mois d'avance
-    public const MOIS_AVANCE_MAX = 3;
+    // On ne peut pas payer plus de N mois d'avance : N est le paramètre « avance_max_mois » (3 par défaut, réglable par l'admin)
+    public static function moisAvanceMax(): int
+    {
+        return Parametre::valeur('avance_max_mois');
+    }
 
     private string $dateInsAdh;     // format MySQL AAAA-MM-JJ
     private string $dateFinAdh;     // idem, '' si pas de fin
@@ -190,8 +193,8 @@ class Adherent extends Personne
         if ($this->idStatutAdh === self::STATUT_SUSPENDU) {
             $errors[] = "Ce compte est suspendu : il faut passer à l'accueil.";
         }
-        if ($this->prochaineFin() > date('Y-m-d', strtotime('+' . self::MOIS_AVANCE_MAX . ' months'))) {
-            $errors[] = "L'abonnement est déjà payé jusqu'au " . $this->getDateFinAdhFr() . " (" . self::MOIS_AVANCE_MAX . " mois d'avance maximum).";
+        if ($this->prochaineFin() > date('Y-m-d', strtotime('+' . self::moisAvanceMax() . ' months'))) {
+            $errors[] = "L'abonnement est déjà payé jusqu'au " . $this->getDateFinAdhFr() . " (" . self::moisAvanceMax() . " mois d'avance maximum).";
         }
         return $errors;
     }

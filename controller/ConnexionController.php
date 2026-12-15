@@ -54,6 +54,9 @@ class ConnexionController
             }
         }
 
+        // On note la tentative ratée (identifiant tapé, jamais le mot de passe)
+        Journal::ecrire('Échec de connexion', 'session', 'Identifiant tenté : ' . mb_substr($login, 0, 50), []);
+
         $_SESSION['echecs'] = ($_SESSION['echecs'] ?? 0) + 1;
         if ($_SESSION['echecs'] >= 5) {
             $_SESSION['bloque_jusqua'] = time() + 60;
@@ -69,6 +72,7 @@ class ConnexionController
     public static function deconnecter(): void
     {
         utilisateur(); // démarre la session si besoin
+        Journal::ecrire('Déconnexion', 'session'); // avant de vider la session (sinon on ne saurait plus qui part)
         $_SESSION = [];               // on vide toute la session (utilisateur, jeton CSRF, formule choisie...)
         session_regenerate_id(true);
         flash('success', 'Tu es déconnecté.');

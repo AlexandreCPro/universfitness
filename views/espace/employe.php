@@ -26,7 +26,7 @@ $tot = totauxMateriel($materiel);
         <div class="dash-card"><span class="valeur"><?= $tot['dispo'] ?></span><span class="libelle">Matériel disponible</span></div>
         <div class="dash-card"><span class="valeur warn2"><?= $tot['maint'] ?></span><span class="libelle">En maintenance</span></div>
         <div class="dash-card"><span class="valeur warn"><?= $tot['hs'] ?></span><span class="libelle">Hors service</span></div>
-        <div class="dash-card"><span class="valeur warn2"><?= $nbAPrevoir ?></span><span class="libelle">Maintenance à prévoir</span><span class="detail">dernière visite &gt; 6 mois</span></div>
+        <div class="dash-card"><span class="valeur warn2"><?= $nbAPrevoir ?></span><span class="libelle">Maintenance à prévoir</span><span class="detail">dernière visite &gt; <?= Parametre::valeur('delai_maintenance_mois') ?> mois</span></div>
     </section>
 
     <!-- Les cours d'aujourd'hui -->

@@ -94,3 +94,14 @@ erDiagram
 ```
 
 Statuts : 1 Ouverte, 2 Prise en charge, 3 En attente de pièce, 4 Terminée. Priorités : 1 Basse, 2 Normale, 3 Haute, 4 Urgente. Script : `migration_maintenance.sql` (base existante) ou `univers_fitness.sql` (base neuve).
+
+## Ajout (décembre 2026) : journal d'activité et paramètres
+
+Deux tables **indépendantes** (aucune clé étrangère, aucune table existante modifiée) :
+
+| Table | Colonnes | Rôle |
+|---|---|---|
+| `journal_activite` | `Id_Journal` (PK), `DateHeure_Journal`, `IdPer_Journal`, `Nom_Journal`, `Role_Journal`, `Action_Journal`, `Objet_Journal`, `Detail_Journal`, `Ip_Journal` | qui a fait quoi, quand et d'où |
+| `parametre` | `Cle_Param` (PK), `Valeur_Param` | réglages modifiables par l'administrateur |
+
+Pas de clé étrangère dans le journal : la ligne doit survivre à la suppression de la personne ou de l'objet concerné (une trace n'est pas une relation). Paramètres : `cours_performance` (8), `avance_max_mois` (3), `delai_maintenance_mois` (6), `inactivite_minutes` (120). Script : `migration_journal_parametres.sql` (base existante) ou `univers_fitness.sql` (base neuve).

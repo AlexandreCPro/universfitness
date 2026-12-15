@@ -9,6 +9,8 @@ include __DIR__ . '/ActiviteController.php';
 include __DIR__ . '/SalleController.php';
 include __DIR__ . '/MaterielController.php';
 include __DIR__ . '/MaintenanceController.php';
+include __DIR__ . '/JournalController.php';
+include __DIR__ . '/ParametreController.php';
 include __DIR__ . '/GestionReferentiel.php';
 include __DIR__ . '/MarqueController.php';
 include __DIR__ . '/ModeleController.php';
