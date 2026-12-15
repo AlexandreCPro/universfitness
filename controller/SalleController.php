@@ -12,8 +12,9 @@ class SalleController
                 flash('error', 'Salle introuvable.');
                 redirect('/salle');
             }
-            $materiel = Salle::getMateriel($item->getId());
-            view('salle/show', compact('item', 'materiel'));
+            $materiel    = Salle::getMateriel($item->getId());
+            $equipements = Salle::getEquipements($item->getId());
+            view('salle/show', compact('item', 'materiel', 'equipements'));
         } else {
             $items = Salle::getAll();
             view('salle/index', compact('items'));

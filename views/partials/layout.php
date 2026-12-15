@@ -110,5 +110,6 @@ $avecMenu = $estAdmin || $estAdherent;   // admin et adhérent ont un menu laté
     <script src="<?= asset('js/app.js') ?>"></script>
     <!-- 5. Autocomplétion réutilisable (communes, adhérents...) -->
     <script src="<?= asset('js/autocomplete.js') ?>"></script>
+    <script src="<?= asset('js/activite-defauts.js') ?>"></script>
 </body>
 </html>

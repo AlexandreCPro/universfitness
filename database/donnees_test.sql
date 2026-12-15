@@ -6,6 +6,8 @@
 --   admin     / admin123     -> administrateur
 --   jmoreau   / employe123   -> employé
 --   jdupont   / adherent123  -> adhérent
+--   lrossi    / employe123   -> employé, coach Yoga
+--   clopez    / employe123   -> employé, coach Zumba
 -- (les mots de passe sont stockés hachés avec password_hash, jamais en clair)
 
 -- Tables de référence
@@ -42,18 +44,26 @@ INSERT IGNORE INTO `modele` (`Id_Mod`, `Libelle_Mod`) VALUES
 (2, 'Tapis de course'),
 (3, 'Banc de musculation');
 
-INSERT INTO `salle` (`Id_Salle`, `Nom_Salle`, `Capacite_Salle`, `Superficie_Salle`, `Id_EtatSalle`) VALUES
-(1, 'Salle cardio', 30, '120 m²', 1),
-(2, 'Salle musculation', 25, '150 m²', 1),
-(3, 'Salle cours collectifs', 25, '100 m²', 1);
+INSERT INTO `salle` (`Id_Salle`, `Nom_Salle`, `Capacite_Salle`, `Superficie_Salle`, `Id_EtatSalle`, `Localisation_Salle`) VALUES
+(1, 'Salle cardio', 30, '120 m²', 1, 'Rez-de-chaussée, aile nord'),
+(2, 'Salle musculation', 25, '150 m²', 1, 'Rez-de-chaussée, aile sud'),
+(3, 'Salle cours collectifs', 25, '100 m²', 1, '1er étage');
 
 -- Activités du cahier des charges (la ligne "test" de l'ancien jeu d'essai, id 6, reste en place)
-INSERT INTO `activite` (`Id_Act`, `Nom_Act`, `Capacite_Act`) VALUES
-(1, 'Musculation', 20),
-(2, 'Fitness', 20),
-(3, 'Cross-training', 15),
-(4, 'Yoga', 15),
-(5, 'Cycling', 20);
+-- Duree_Act : NULL = durée libre (choisie à la réservation) ; Id_Salle : salle où l'activité a lieu
+INSERT INTO `activite` (`Id_Act`, `Nom_Act`, `Capacite_Act`, `Duree_Act`, `Id_Salle`) VALUES
+(1, 'Musculation', 20, NULL,     2),
+(2, 'Fitness', 20, '1 h',        3),
+(3, 'Cross-training', 15, '1 h', 3),
+(4, 'Yoga', 15, '1 h',           3),
+(5, 'Cycling', 20, '45 min',     1),
+(7, 'Zumba', 25, '1 h',          3);
+
+-- Un rôle « coach » par activité (role_staff.Id_Act) : c'est le lien entre un coach et son activité
+-- (après les activités, à cause de la clé étrangère)
+INSERT IGNORE INTO `role_staff` (`Id_RoleStaff`, `Libelle_Staff`, `Id_Act`) VALUES
+(4, 'Coach Yoga', 4),
+(5, 'Coach Zumba', 7);
 
 -- Matériel (exemple du cahier des charges)
 INSERT INTO `materiel` (`Num_Inventaire`, `Nom_Mat`, `DateAchat_Mat`, `PrixAchat_Mat`, `DateDerniereMaintenance_Mat`, `Id_Salle`, `Id_EtatMat`, `Id_Mod`, `Id_Cat`, `Id_Mar`) VALUES
@@ -102,7 +112,10 @@ JOIN (
 WHERE a.`Login_Per` = 'admin';
 
 INSERT INTO `employe` (`Email_Per`, `Tel_Per`, `Nom_Per`, `Prenom_Per`, `Login_Per`, `mdp_personne`, `Id_RoleStaff`) VALUES
-('employe@univers-fitness.fr', '0600000020', 'Moreau', 'Julie', 'jmoreau', '$2y$10$b8YfW4Fq8sNajVbnDsmwxuVuK38eWO7.w7obYxV3zLoKXM.wU/eyK', 2);
+('employe@univers-fitness.fr', '0600000020', 'Moreau', 'Julie', 'jmoreau', '$2y$10$b8YfW4Fq8sNajVbnDsmwxuVuK38eWO7.w7obYxV3zLoKXM.wU/eyK', 2),
+-- Les 2 coachs (mot de passe : employe123, comme jmoreau) : leur rôle est lié à une activité (role_staff.Id_Act)
+('lina.rossi@univers-fitness.fr', '0600000021', 'Rossi', 'Lina', 'lrossi', '$2y$10$b8YfW4Fq8sNajVbnDsmwxuVuK38eWO7.w7obYxV3zLoKXM.wU/eyK', 4),
+('clara.lopez@univers-fitness.fr', '0600000022', 'Lopez', 'Clara', 'clopez', '$2y$10$b8YfW4Fq8sNajVbnDsmwxuVuK38eWO7.w7obYxV3zLoKXM.wU/eyK', 5);
 
 -- Réservations (statut 1 = Réservée, 3 = Présente, 2 = Annulée) réparties sur les 7 derniers jours
 INSERT INTO `reservation` (`Id_Res`, `Date_Res`, `Heure_Res`, `Duree_Res`, `Id_StatutRes`, `Id_Act`) VALUES

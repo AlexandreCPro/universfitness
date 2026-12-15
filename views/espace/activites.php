@@ -12,7 +12,10 @@
         $p = $prochains[$a->getId()] ?? null; ?>
         <article class="card esp-activite">
             <h3><?= e($a->getNom()) ?></h3>
-            <p class="muted"><?= $a->getCapacite() ?> places maximum</p>
+            <p class="muted"><?= $a->getCapacite() ?> places maximum · <?= e($a->getDureeAffichee()) ?><?= $a->getNomSalle() ? ' · ' . e($a->getNomSalle()) : '' ?></p>
+            <?php $coachs = $a->getCoachs(); if ($coachs): ?>
+                <p class="muted">Coach : <?= e(implode(', ', $coachs)) ?></p>
+            <?php endif; ?>
             <p>
                 <?php if ($p): ?>
                     Prochain cours : <strong><?= e(jourRelatif($p['Date_Res'])) ?> à <?= e($p['Heure_Res']) ?></strong><br>

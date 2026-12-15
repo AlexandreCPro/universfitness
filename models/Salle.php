@@ -9,6 +9,7 @@ class Salle
     private string $nom;
     private int $capacite;
     private string $superficie;
+    private string $localisation;
     private int $idEtat;
     private string $libelleEtat;
     private int $nbMateriel;
@@ -20,7 +21,8 @@ class Salle
         string $superficie = '',
         int $idEtat = 0,
         string $libelleEtat = '',
-        int $nbMateriel = 0
+        int $nbMateriel = 0,
+        string $localisation = ''
     ) {
         $this->id          = $id;
         $this->nom         = $nom;
@@ -29,6 +31,7 @@ class Salle
         $this->idEtat      = $idEtat;
         $this->libelleEtat = $libelleEtat;
         $this->nbMateriel  = $nbMateriel;
+        $this->localisation = $localisation;
     }
 
     public function getId(): ?int { return $this->id; }
@@ -38,12 +41,14 @@ class Salle
     public function getIdEtat(): int { return $this->idEtat; }
     public function getLibelleEtat(): string { return $this->libelleEtat; }
     public function getNbMateriel(): int { return $this->nbMateriel; }
+    public function getLocalisation(): string { return $this->localisation; }
 
     // ---- Setters ----
     public function setNom(string $nom): void { $this->nom = $nom; }
     public function setCapacite(int $capacite): void { $this->capacite = $capacite; }
     public function setSuperficie(string $superficie): void { $this->superficie = $superficie; }
     public function setIdEtat(int $idEtat): void { $this->idEtat = $idEtat; }
+    public function setLocalisation(string $localisation): void { $this->localisation = $localisation; }
 
     // ---- Lecture ----
 
@@ -51,11 +56,11 @@ class Salle
     public static function getAll(): array
     {
         $stmt = self::pdo()->query(
-            'SELECT s.Id_Salle, s.Nom_Salle, s.Capacite_Salle, s.Superficie_Salle, s.Id_EtatSalle, e.Libelle_EtatSalle, COUNT(m.Num_Inventaire) AS nb_materiel
+            'SELECT s.Id_Salle, s.Nom_Salle, s.Capacite_Salle, s.Superficie_Salle, s.Localisation_Salle, s.Id_EtatSalle, e.Libelle_EtatSalle, COUNT(m.Num_Inventaire) AS nb_materiel
              FROM salle s
              LEFT JOIN etat_salle e ON e.Id_EtatSalle = s.Id_EtatSalle
              LEFT JOIN materiel m ON m.Id_Salle = s.Id_Salle
-             GROUP BY s.Id_Salle, s.Nom_Salle, s.Capacite_Salle, s.Superficie_Salle, s.Id_EtatSalle, e.Libelle_EtatSalle
+             GROUP BY s.Id_Salle, s.Nom_Salle, s.Capacite_Salle, s.Superficie_Salle, s.Localisation_Salle, s.Id_EtatSalle, e.Libelle_EtatSalle
              ORDER BY s.Nom_Salle'
         );
         return array_map(fn(array $row) => self::fromRow($row), $stmt->fetchAll());
@@ -64,12 +69,12 @@ class Salle
     public static function getById(int $id): ?Salle
     {
         $stmt = self::pdo()->prepare(
-            'SELECT s.Id_Salle, s.Nom_Salle, s.Capacite_Salle, s.Superficie_Salle, s.Id_EtatSalle, e.Libelle_EtatSalle, COUNT(m.Num_Inventaire) AS nb_materiel
+            'SELECT s.Id_Salle, s.Nom_Salle, s.Capacite_Salle, s.Superficie_Salle, s.Localisation_Salle, s.Id_EtatSalle, e.Libelle_EtatSalle, COUNT(m.Num_Inventaire) AS nb_materiel
              FROM salle s
              LEFT JOIN etat_salle e ON e.Id_EtatSalle = s.Id_EtatSalle
              LEFT JOIN materiel m ON m.Id_Salle = s.Id_Salle
              WHERE s.Id_Salle = :id
-             GROUP BY s.Id_Salle, s.Nom_Salle, s.Capacite_Salle, s.Superficie_Salle, s.Id_EtatSalle, e.Libelle_EtatSalle'
+             GROUP BY s.Id_Salle, s.Nom_Salle, s.Capacite_Salle, s.Superficie_Salle, s.Localisation_Salle, s.Id_EtatSalle, e.Libelle_EtatSalle'
         );
         $stmt->execute(['id' => $id]);
         $row = $stmt->fetch();
@@ -98,13 +103,36 @@ class Salle
         return $stmt->fetchAll();
     }
 
+    /**
+     * Équipements de la salle regroupés par type (= modèle) : « 8 vélos elliptiques, 6 tapis de course... ».
+     * États comptés : 1 disponible, 2 en maintenance, 3 hors service (les 3 états protégés des référentiels).
+     * @return array[]  chaque ligne : Libelle_Mod, total, disponibles, maintenance, hors_service
+     */
+    public static function getEquipements(int $idSalle): array
+    {
+        $stmt = self::pdo()->prepare(
+            'SELECT mo.Libelle_Mod,
+                    COUNT(*) AS total,
+                    SUM(CASE WHEN m.Id_EtatMat = 1 THEN 1 ELSE 0 END) AS disponibles,
+                    SUM(CASE WHEN m.Id_EtatMat = 2 THEN 1 ELSE 0 END) AS maintenance,
+                    SUM(CASE WHEN m.Id_EtatMat = 3 THEN 1 ELSE 0 END) AS hors_service
+             FROM materiel m
+             JOIN modele mo ON mo.Id_Mod = m.Id_Mod
+             WHERE m.Id_Salle = :id
+             GROUP BY mo.Id_Mod, mo.Libelle_Mod
+             ORDER BY total DESC, mo.Libelle_Mod'
+        );
+        $stmt->execute(['id' => $idSalle]);
+        return $stmt->fetchAll();
+    }
+
     // ---- Écriture ----
 
     public function insert(): bool
     {
         $stmt = self::pdo()->prepare(
-            'INSERT INTO salle (Nom_Salle, Capacite_Salle, Superficie_Salle, Id_EtatSalle)
-             VALUES (:nom, :capacite, :superficie, :etat)'
+            'INSERT INTO salle (Nom_Salle, Capacite_Salle, Superficie_Salle, Localisation_Salle, Id_EtatSalle)
+             VALUES (:nom, :capacite, :superficie, :localisation, :etat)'
         );
         $ok = $stmt->execute($this->colonnes());
         if ($ok) {
@@ -116,7 +144,7 @@ class Salle
     public function update(): bool
     {
         $stmt = self::pdo()->prepare(
-            'UPDATE salle SET Nom_Salle = :nom, Capacite_Salle = :capacite, Superficie_Salle = :superficie, Id_EtatSalle = :etat
+            'UPDATE salle SET Nom_Salle = :nom, Capacite_Salle = :capacite, Superficie_Salle = :superficie, Localisation_Salle = :localisation, Id_EtatSalle = :etat
              WHERE Id_Salle = :id'
         );
         return $stmt->execute($this->colonnes() + ['id' => $this->id]);
@@ -133,6 +161,7 @@ class Salle
             'nom'        => $this->nom,
             'capacite'   => $this->capacite,
             'superficie' => $this->superficie !== '' ? $this->superficie : null,
+            'localisation' => $this->localisation !== '' ? $this->localisation : null,
             'etat'       => $this->idEtat,
         ];
     }
@@ -146,6 +175,7 @@ class Salle
         $capacite   = trim((string)($data['capacite'] ?? ''));
         $superficie = trim($data['superficie'] ?? '');
         $idEtat     = (int)($data['idEtat'] ?? 0);
+        $localisation = trim((string)($data['localisation'] ?? ''));
 
         if ($nom === '') {
             $errors[] = 'Le nom de la salle est obligatoire.';
@@ -161,6 +191,10 @@ class Salle
 
         if (mb_strlen($superficie) > 50) {
             $errors[] = 'La superficie ne doit pas dépasser 50 caractères.';
+        }
+
+        if (mb_strlen($localisation) > 100) {
+            $errors[] = 'La localisation ne doit pas dépasser 100 caractères.';
         }
 
         if ($idEtat === 0) {
@@ -185,7 +219,7 @@ class Salle
         if (self::errors($data, $id) !== []) {
             return null;
         }
-        return new Salle($id, trim($data['nom']), (int)$data['capacite'], trim($data['superficie'] ?? ''), (int)$data['idEtat']);
+        return new Salle($id, trim($data['nom']), (int)$data['capacite'], trim($data['superficie'] ?? ''), (int)$data['idEtat'], '', 0, trim((string)($data['localisation'] ?? '')));
     }
 
     private static function fromRow(array $row): Salle
@@ -197,7 +231,8 @@ class Salle
             $row['Superficie_Salle'] ?? '',
             (int)$row['Id_EtatSalle'],
             $row['Libelle_EtatSalle'] ?? '',
-            (int)($row['nb_materiel'] ?? 0)
+            (int)($row['nb_materiel'] ?? 0),
+            (string)($row['Localisation_Salle'] ?? '')
         );
     }
 }

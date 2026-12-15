@@ -11,13 +11,14 @@
         <?php if (!$items): ?><p class="muted">Aucune salle pour l'instant.</p><?php endif; ?>
         <?php if ($items): ?>
         <table class="crud-table">
-            <thead><tr><th>Nom</th><th>Capacité</th><th>Superficie</th><th>État</th><th>Matériel</th><th></th></tr></thead>
+            <thead><tr><th>Nom</th><th>Capacité</th><th>Superficie</th><th>Localisation</th><th>État</th><th>Matériel</th><th></th></tr></thead>
             <tbody>
             <?php foreach ($items as $s): ?>
                 <tr>
                     <td><a class="name-link" href="<?= url('/salle/show') ?>?id=<?= $s->getId() ?>"><?= e($s->getNom()) ?></a></td>
                     <td><?= $s->getCapacite() ?> pers.</td>
                     <td><?= e($s->getSuperficie() ?: '—') ?></td>
+                    <td><?= e($s->getLocalisation() ?: '—') ?></td>
                     <td><span class="badge <?= $s->getIdEtat() === 1 ? 'badge-ok' : 'badge-off' ?>"><?= e($s->getLibelleEtat()) ?></span></td>
                     <td><?= $s->getNbMateriel() ?></td>
                     <td>

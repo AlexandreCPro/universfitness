@@ -8,7 +8,7 @@ $lSal = array_map(fn($s) => ['id' => $s->getId(), 'libelle' => $s->getNom() . ' 
 // Valeurs de départ : saisie précédente, sinon la réservation, sinon les paramètres de l'URL (lien depuis le planning)
 $val = fn(string $champ, string $getter, string $defaut = '') => old($champ, $editing ? (string)$item->$getter() : ($_GET[$champ] ?? $defaut));
 ?>
-<form method="POST" action="<?= url($editing ? '/reservation/update' : '/reservation/store') ?>" class="form">
+<form method="POST" action="<?= url($editing ? '/reservation/update' : '/reservation/store') ?>" class="form" data-defauts="<?= defautsActivites($activites) ?>">
     <?= csrfField() ?>
     <?php if ($editing): ?>
         <input type="hidden" name="_method" value="PATCH">

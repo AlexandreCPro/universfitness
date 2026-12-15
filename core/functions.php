@@ -169,6 +169,19 @@ function messageSql(PDOException $e): string
     };
 }
 
+// Durée et salle propres à chaque activité, pour pré-remplir les formulaires de réservation (voir js/activite-defauts.js)
+// => {"4": {"duree": "1 h", "salle": 3}, ...} (seules les activités qui ont au moins une des deux)
+function defautsActivites(array $activites): string
+{
+    $defauts = [];
+    foreach ($activites as $a) {
+        if ($a->getDuree() !== null || $a->getIdSalle() !== null) {
+            $defauts[$a->getId()] = ['duree' => $a->getDuree(), 'salle' => $a->getIdSalle()];
+        }
+    }
+    return e(json_encode($defauts, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT));
+}
+
 // <option> pour une liste déroulante : $lignes = [['id'=>..,'libelle'=>..], ...], $courant = valeur sélectionnée
 function options(array $lignes, $courant, string $vide = '-- Choisir --'): string
 {

@@ -231,7 +231,7 @@ $erreurs = $adh->erreursSouscription($idType);                       // le prix 
 
 ### 4 quater.2 La maintenance du matériel
 
-**Le MCD a été complété (accord de l'équipe à prévoir) : 3 tables ajoutées**, `maintenance`, `statut_maintenance`, `priorite_maintenance` (`database/migration_maintenance.sql`, schéma dans `MCD.md`). Pourquoi pas juste un état « Maintenance » ? Il dit *que* le matériel est en panne, mais pas *pourquoi*, *depuis quand*, ni l'historique des pannes passées.
+**Le MCD a été complété (accord de l'équipe à prévoir) : 3 tables ajoutées**, `maintenance`, `statut_maintenance`, `priorite_maintenance` (`database/migrations.sql`, schéma dans `MCD.md`). Pourquoi pas juste un état « Maintenance » ? Il dit *que* le matériel est en panne, mais pas *pourquoi*, *depuis quand*, ni l'historique des pannes passées.
 
 **Cycle de vie d'une demande :** Ouverte → Prise en charge → (En attente de pièce) → **Terminée**.
 - **Déclarer une panne** (`Maintenance::insert()`) : crée la demande **et** passe le matériel à l'état « Maintenance ». Ce sont 2 tables modifiées, donc une **transaction** (tout ou rien, comme la réservation).
@@ -258,7 +258,7 @@ $erreurs = $adh->erreursSouscription($idType);                       // le prix 
 
 ### Le journal d'activité (`/journal`)
 
-**Le MCD a été complété : 1 table `journal_activite`** (`migration_journal_parametres.sql`) : date et heure, id + nom + rôle de la personne, action, objet, détail, adresse IP. **Pas de clé étrangère, volontairement** : une ligne du journal doit rester même si la personne ou l'objet est supprimé ensuite (c'est une trace, pas une relation).
+**Le MCD a été complété : 1 table `journal_activite`** (`migrations.sql` (étape 4)) : date et heure, id + nom + rôle de la personne, action, objet, détail, adresse IP. **Pas de clé étrangère, volontairement** : une ligne du journal doit rester même si la personne ou l'objet est supprimé ensuite (c'est une trace, pas une relation).
 
 **Comment il se remplit : 3 points d'accrochage, pas un appel dans chaque contrôleur** (sinon on oublierait une page) :
 - `redirect()` (`core/functions.php`) : après **chaque formulaire POST qui a réussi** (un message « success » est en session), `Journal::enregistrerSucces()` écrit la ligne. L'action vient de l'adresse (`/store` = Création, `/update` = Modification, `/destroy` = Suppression, `/souscrire` = Paiement, `/reserver` = Réservation...), le détail est le message déjà affiché à l'utilisateur ;
@@ -288,6 +288,37 @@ $erreurs = $adh->erreursSouscription($idType);                       // le prix 
 - Chaque modification est écrite dans le journal par le mécanisme général (« Délai... : 6 → 12 mois »).
 
 ---
+
+## 4 sexies. Activités : durée, salle et coach (cahier §4)
+
+**Le MCD a été complété : 2 colonnes sur `activite`** (`migrations.sql` (étape 5)) : `Duree_Act` (texte, `NULL` = « Libre ») et `Id_Salle` (clé étrangère vers `salle`, `NULL` = pas de salle imposée). **Le coach n'a pas de colonne** : le lien existait déjà, `role_staff.Id_Act` relie un rôle (« Coach Zumba ») à une activité, et un employé a un rôle. Les coachs d'une activité sont donc les employés dont le rôle pointe vers elle (jointure `employe` → `role_staff`), lus par la méthode `Activite::getCoachs()` (collection chargée seulement quand on la demande, comme `Materiel::getMaintenances()`).
+
+- **Où sont les règles ?** Dans `Reservation::errors()` : si l'activité impose une durée ou une salle, une réservation différente est **refusée avec un message** (« Cette activité dure 1 h », « …a lieu en Cours collectifs »). Je n'ai pas choisi de corriger en silence : l'utilisateur doit voir pourquoi.
+- **Confort** : `public/js/activite-defauts.js` pré-remplit durée et salle quand on choisit l'activité (les valeurs viennent d'un attribut `data-defauts` écrit par `defautsActivites()`, échappé avec `e()`). **Ce n'est que du confort : le serveur revérifie tout**, on ne fait jamais confiance au navigateur.
+- **Validation de la fiche activité** : la durée doit être dans la liste fermée `Reservation::DUREES`, la salle doit exister (sinon « salle inexistante »), et la capacité ne peut pas dépasser celle de la salle.
+- **Zumba** : ajoutée aux données de test (1 h, 25 places, salle Cours collectifs) avec le coach Clara Lopez (`clopez` / `employe123`). Yoga a aussi un coach (`lrossi`).
+
+## 4 septies. Créneaux créés directement par l'employé (cahier §2)
+
+**Le MCD a été complété : `creneau` change** (`migrations.sql` (étape 6)). Avant, un créneau n'existait que lié à une réservation (`Id_Res` obligatoire) et la date/heure étaient sur `reservation` : impossible de publier un cours vide. Maintenant `Id_Res` est **facultatif** et `creneau` gagne `Date_Cre`, `Heure_Cre`, `Duree_Cre`. Deux sortes de lignes :
+
+- **créneau lié** (`Id_Res` rempli) : la date/heure viennent de la réservation, les 3 nouvelles colonnes sont `NULL` ;
+- **créneau seul** (`Id_Res` NULL) : créé par l'employé (`/creneau/new`), il porte sa propre date, heure et durée. Il y a 0 inscrit au départ.
+
+- **Inscription** : l'adhérent réserve comme avant (même salle, activité, date, heure). Il n'y a pas de lien direct entre sa réservation et le créneau seul : c'est la **clé du cours** (date + heure + salle + activité) qui les relie. `Creneau::getPlanning()` fait deux requêtes puis **fusionne** en PHP : un cours = une ligne, avec le bon nombre d'inscrits.
+- **Validation** (`Creneau::errors()`) : mêmes règles que la réservation : activité et salle existantes, salle ouverte, date pas dans le passé, durée dans la liste fermée, durée/salle imposées par l'activité, **salle libre** (pas de chevauchement avec une réservation ou un autre créneau) et pas de doublon.
+- **Réservation** : `Reservation::errors()` tient maintenant compte des créneaux seuls (requête `UNION ALL`) : on ne peut pas réserver un autre cours qui chevauche un créneau publié dans la même salle, et un créneau seul ne compte jamais comme un inscrit.
+- **Suppression** : seulement pour un créneau **seul** et **sans inscrit** (sinon on ferait disparaître le cours de personnes qui ont réservé). Un créneau lié à une réservation se gère par la réservation.
+- **Impact** : le taux de remplissage du tableau de bord prend en compte les créneaux vides (c'est voulu : un cours vide fait baisser le taux), et le planning de l'espace adhérent les affiche, donc ils peuvent le réserver.
+
+## 4 octies. Salles : localisation et équipements par type (cahier §9)
+
+**Le MCD a été complété : 1 colonne sur `salle`** (`migrations.sql` (étape 7)) : `Localisation_Salle` (texte facultatif, 100 caractères, ex. « 1er étage »). C'est tout : **les équipements par type ne demandent aucune colonne**.
+
+- **Équipements par type** : `Salle::getEquipements()` regroupe le matériel de la salle **par modèle** (`GROUP BY` sur `modele`) et compte le total et, avec `SUM(CASE WHEN ...)`, les pièces disponibles, en maintenance et hors service. On obtient « 8 vélos, 6 tapis, 4 elliptiques » en **une seule requête préparée**, au lieu de charger chaque machine puis de compter en PHP.
+- **Pourquoi par modèle et pas par catégorie ?** La catégorie (Cardio, Musculation) est trop large pour dire « combien de vélos » ; le modèle (Vélo elliptique, Tapis de course) correspond à l'exemple du cahier des charges.
+- La fiche garde en dessous le **détail pièce par pièce** (numéro d'inventaire et état), utile pour retrouver une machine précise.
+- **Sécurité** : la localisation est validée (100 caractères maximum), enregistrée par requête préparée, affichée avec `e()` (une balise `<script>` saisie est affichée telle quelle, pas exécutée).
 
 ## 5. Sécurité : attaque → protection → où
 
@@ -325,6 +356,16 @@ $erreurs = $adh->erreursSouscription($idType);                       // le prix 
 ---
 
 ## 6. Questions probables du prof
+
+**Pourquoi le coach n'est pas une colonne de `activite` ?** Parce que le lien existe déjà : `role_staff.Id_Act`. Ajouter `Id_Coach` dupliquerait l'information (risque d'incohérence) ; un coach est un employé, son rôle dit pour quelle activité.
+
+**Pourquoi refuser la réservation au lieu de corriger la durée ?** Rejoindre un cours existant ne doit pas être cassé par une correction silencieuse, et le message explique la règle à l'utilisateur. Le JS ne fait que pré-remplir.
+
+**Pourquoi rendre `Id_Res` facultatif plutôt que créer une réservation « vide » ?** Une réservation sans adhérent serait une ligne fantôme dans `reservation` (listes, statistiques, quotas faussés). Un créneau doit pouvoir exister sans personne : c'est le sens du cahier des charges (l'employé crée des créneaux horaires).
+
+**Comment un adhérent s'inscrit à un créneau créé seul ?** En réservant le même cours : le planning regroupe par date + heure + salle + activité, donc sa réservation vient s'ajouter au cours déjà publié.
+
+**Comment as-tu obtenu « 8 vélos, 6 tapis » sur la fiche d'une salle ?** Avec un `GROUP BY` sur le modèle et des `COUNT` / `SUM(CASE WHEN état = ...)` : c'est la base de données qui compte, pas une boucle PHP. Une seule requête, et aucune colonne de plus dans le MCD.
 
 **Pourquoi PDO et des requêtes préparées ?** Pour séparer le SQL des données : la valeur saisie n'est jamais interprétée comme du SQL, donc pas d'injection.
 

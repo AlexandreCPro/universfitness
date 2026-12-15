@@ -4,7 +4,10 @@
             <h2>Créneaux</h2>
             <p class="muted">Planning à partir du <?= e(dateFr($depuis)) ?> — <?= count($creneaux) ?> créneau<?= count($creneaux) > 1 ? 'x' : '' ?></p>
         </div>
-        <a href="<?= url('/reservation/new') ?>" class="btn-neon">+ Nouvelle réservation</a>
+        <div>
+            <a href="<?= url('/creneau/new') ?>" class="btn-neon">+ Nouveau créneau</a>
+            <a href="<?= url('/reservation/new') ?>" class="btn-edit">+ Nouvelle réservation</a>
+        </div>
     </div>
 
     <form method="GET" action="<?= url('/creneau') ?>" class="filtres">
@@ -22,7 +25,7 @@
     <div class="card">
         <?php if (!$creneaux): ?><p class="muted">Aucun créneau sur cette période.</p><?php endif; ?>
         <?php if ($creneaux): ?>
-        <table class="crud-table">
+        <div class="table-defile"><table class="crud-table">
             <thead><tr><th>Date</th><th>Heure</th><th>Activité</th><th>Salle</th><th>Remplissage</th><th></th></tr></thead>
             <tbody>
             <?php foreach ($creneaux as $c): ?>
@@ -40,11 +43,21 @@
                         <span class="barre-piste mini-piste"><span class="barre-rempli <?= $complet ? 'off' : '' ?>" style="width: <?= $pct ?>%"></span></span>
                         <?= $c['inscrits'] ?>/<?= $c['places'] ?><?= $complet ? ' <span class="badge badge-off">Complet</span>' : '' ?>
                     </td>
-                    <td><?php if (!$complet): ?><a class="btn-edit" href="<?= e($lien) ?>">Réserver</a><?php endif; ?></td>
+                    <td>
+                        <?php if (!$complet): ?><a class="btn-edit" href="<?= e($lien) ?>">Réserver</a><?php endif; ?>
+                        <?php if ($c['Id_Cre'] > 0 && $c['inscrits'] === 0): ?>
+                            <form method="POST" action="<?= url('/creneau/destroy') ?>" class="inline-form" onsubmit="return confirm('Supprimer ce créneau ?');">
+                                <?= csrfField() ?>
+                                <input type="hidden" name="_method" value="DELETE">
+                                <input type="hidden" name="id" value="<?= (int)$c['Id_Cre'] ?>">
+                                <button type="submit" class="btn-delete">Supprimer</button>
+                            </form>
+                        <?php endif; ?>
+                    </td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
-        </table>
+        </table></div>
         <?php endif; ?>
     </div>
 </div>

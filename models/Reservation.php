@@ -265,18 +265,18 @@ class Reservation
     }
 
     /** "09:30" ou "09:30:00" => 570 */
-    private static function heureEnMinutes(string $heure): int
+    public static function heureEnMinutes(string $heure): int
     {
         return 60 * (int)substr($heure, 0, 2) + (int)substr($heure, 3, 2);
     }
 
-    private static function dateValide(string $d): bool
+    public static function dateValide(string $d): bool
     {
         $obj = DateTime::createFromFormat('Y-m-d', $d);
         return $obj && $obj->format('Y-m-d') === $d;
     }
 
-    private static function heureValide(string $h): bool
+    public static function heureValide(string $h): bool
     {
         $obj = DateTime::createFromFormat('H:i', $h);
         return $obj && $obj->format('H:i') === $h;
@@ -306,9 +306,14 @@ class Reservation
             $errors[] = 'Choisis un adhérent.';
         }
 
-        $stmt = $pdo->prepare('SELECT Capacite_Act FROM activite WHERE Id_Act = :id');
+        $stmt = $pdo->prepare(
+            'SELECT a.Capacite_Act, a.Duree_Act, a.Id_Salle, s.Nom_Salle
+             FROM activite a LEFT JOIN salle s ON s.Id_Salle = a.Id_Salle
+             WHERE a.Id_Act = :id'
+        );
         $stmt->execute(['id' => $idAct]);
-        $capAct = $stmt->fetchColumn();
+        $act    = $stmt->fetch();
+        $capAct = $act ? $act['Capacite_Act'] : false;
         if ($capAct === false) {
             $errors[] = 'Choisis une activité.';
         }
@@ -334,6 +339,14 @@ class Reservation
         }
         if (!in_array($duree, self::DUREES, true)) {
             $errors[] = 'Choisis une durée dans la liste.';
+        }
+
+        // Règles propres à l'activité : une durée fixe (sinon « Libre ») et une salle imposée (sinon n'importe laquelle)
+        if ($act && $act['Duree_Act'] !== null && $duree !== $act['Duree_Act']) {
+            $errors[] = 'Cette activité dure ' . $act['Duree_Act'] . ' (durée imposée).';
+        }
+        if ($act && $act['Id_Salle'] !== null && $idSalle !== (int)$act['Id_Salle']) {
+            $errors[] = 'Cette activité a lieu en « ' . $act['Nom_Salle'] . ' » (salle imposée).';
         }
 
         if ($errors) {
@@ -374,14 +387,19 @@ class Reservation
         // 3) Comparaison avec les autres réservations du même jour (non annulées)
         // $id = réservation en cours de modification (ignorée dans la comparaison) ; 0 à la création
         $stmt = $pdo->prepare(
-            'SELECT r.Heure_Res, r.Duree_Res, r.Id_Act, c.Id_Salle, p.Num_Adh, a.Nom_Act
+            'SELECT r.Heure_Res, r.Duree_Res, r.Id_Act, c.Id_Salle, p.Num_Adh, a.Nom_Act, 0 AS seul
              FROM reservation r
              LEFT JOIN creneau c ON c.Id_Res = r.Id_Res
              LEFT JOIN prevoit p ON p.Id_Res = r.Id_Res
              LEFT JOIN activite a ON a.Id_Act = r.Id_Act
-             WHERE r.Date_Res = :d AND r.Id_StatutRes <> :annulee AND r.Id_Res <> :id'
+             WHERE r.Date_Res = :d AND r.Id_StatutRes <> :annulee AND r.Id_Res <> :id
+             UNION ALL
+             SELECT c2.Heure_Cre, c2.Duree_Cre, c2.Id_Act, c2.Id_Salle, NULL, a2.Nom_Act, 1 AS seul
+             FROM creneau c2
+             JOIN activite a2 ON a2.Id_Act = c2.Id_Act
+             WHERE c2.Id_Res IS NULL AND c2.Date_Cre = :d2'
         );
-        $stmt->execute(['d' => $date, 'annulee' => self::STATUT_ANNULEE, 'id' => $id ?? 0]);
+        $stmt->execute(['d' => $date, 'annulee' => self::STATUT_ANNULEE, 'id' => $id ?? 0, 'd2' => $date]);
 
         $debut     = self::heureEnMinutes($heure);
         $fin       = $debut + self::dureeEnMinutes($duree);
@@ -399,7 +417,9 @@ class Reservation
 
             $memeCours = (int)$autre['Id_Salle'] === $idSalle && (int)$autre['Id_Act'] === $idAct && $autreDebut === $debut;
             if ($memeCours) {
-                $inscrits++;
+                if (!(int)$autre['seul']) {   // un créneau créé seul n'a aucun inscrit
+                    $inscrits++;
+                }
             } elseif ((int)$autre['Id_Salle'] === $idSalle && $salleOk) {
                 $errors[] = 'La salle est déjà occupée à ' . substr($autre['Heure_Res'], 0, 5) . ' par « ' . $autre['Nom_Act'] . ' ».';
                 $salleOk = false;

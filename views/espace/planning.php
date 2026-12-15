@@ -102,7 +102,7 @@ $lSal = array_map(fn($s) => ['id' => $s->getId(), 'libelle' => $s->getNom()], $s
     <?php if (!$blocage): ?>
     <details class="card esp-autre" <?= old('idAct') !== '' ? 'open' : '' ?>>
         <summary>Aucun horaire ne te convient ? Propose le tien</summary>
-        <form method="POST" action="<?= url('/espace/reserver') ?>" class="form">
+        <form method="POST" action="<?= url('/espace/reserver') ?>" class="form" data-defauts="<?= defautsActivites($activites) ?>">
             <?= csrfField() ?>
             <input type="hidden" name="retour" value="planning">
             <div class="form-row">

@@ -19,6 +19,29 @@
         </div>
     </div>
 
+    <div class="form-row">
+        <div class="form-group">
+            <label for="duree">Durée</label>
+            <select id="duree" name="duree" class="form-control">
+                <?php $dureeCourante = old('duree', $editing ? (string)$item->getDuree() : ''); ?>
+                <option value="">Libre (choisie à chaque réservation)</option>
+                <?php foreach (Reservation::DUREES as $d): ?>
+                    <option value="<?= e($d) ?>" <?= $dureeCourante === $d ? 'selected' : '' ?>><?= e($d) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="idSalle">Salle</label>
+            <select id="idSalle" name="idSalle" class="form-control"><?= options($salles, old('idSalle', $editing ? (string)$item->getIdSalle() : ''), 'Aucune salle imposée') ?></select>
+        </div>
+    </div>
+
+    <?php if ($editing): ?>
+        <?php $coachs = $item->getCoachs(); ?>
+        <p class="muted">Coach<?= count($coachs) > 1 ? 's' : '' ?> : <?= $coachs ? e(implode(', ', $coachs)) : 'aucun' ?>.
+            Pour en ajouter un : page <?= (utilisateur()['role'] ?? '') === 'admin' ? '<a href="' . url('/role') . '">Rôles</a>' : 'Rôles' ?> (un rôle « coach » lié à cette activité), puis choisir ce rôle pour l'employé.</p>
+    <?php endif; ?>
+
     <div class="form-actions">
         <button type="submit" class="btn-neon"><?= $editing ? 'Enregistrer' : 'Ajouter' ?></button>
         <a href="<?= url('/activite') ?>" class="link-muted">Annuler</a>

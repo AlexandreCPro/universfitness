@@ -2,6 +2,12 @@
 
 class ActiviteController
 {
+    // Liste courte : la salle se choisit dans une liste déroulante
+    private static function listes(): array
+    {
+        return ['salles' => array_map(fn(Salle $s) => ['id' => $s->getId(), 'libelle' => $s->getNom() . ' (' . $s->getCapacite() . ' pl.)'], Salle::getAll())];
+    }
+
     public static function read(): void
     {
         exigerRole(['admin', 'employe']);
@@ -14,7 +20,7 @@ class ActiviteController
         exigerRole(['admin', 'employe']);
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            view('activite/new');
+            view('activite/new', self::listes());
             return;
         }
 
@@ -44,7 +50,7 @@ class ActiviteController
                 flash('error', 'Activité introuvable.');
                 redirect('/activite');
             }
-            view('activite/edit', compact('item'));
+            view('activite/edit', compact('item') + self::listes());
             return;
         }
 

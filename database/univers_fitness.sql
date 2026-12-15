@@ -39,15 +39,17 @@ SET time_zone = "+00:00";
 CREATE TABLE `activite` (
   `Id_Act` int(11) NOT NULL,
   `Nom_Act` varchar(50) DEFAULT NULL,
-  `Capacite_Act` int(11) DEFAULT NULL
+  `Capacite_Act` int(11) DEFAULT NULL,
+  `Duree_Act` varchar(50) DEFAULT NULL,
+  `Id_Salle` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Déchargement des données de la table `activite`
 --
 
-INSERT INTO `activite` (`Id_Act`, `Nom_Act`, `Capacite_Act`) VALUES
-(6, 'test', 1);
+INSERT INTO `activite` (`Id_Act`, `Nom_Act`, `Capacite_Act`, `Duree_Act`, `Id_Salle`) VALUES
+(6, 'test', 1, NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -107,7 +109,10 @@ CREATE TABLE `creneau` (
   `Id_Cre` int(11) NOT NULL,
   `Id_Salle` int(11) NOT NULL,
   `Id_Act` int(11) NOT NULL,
-  `Id_Res` int(11) NOT NULL
+  `Id_Res` int(11) DEFAULT NULL,
+  `Date_Cre` date DEFAULT NULL,
+  `Heure_Cre` time DEFAULT NULL,
+  `Duree_Cre` varchar(50) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -263,7 +268,8 @@ CREATE TABLE `salle` (
   `Nom_Salle` varchar(50) DEFAULT NULL,
   `Capacite_Salle` int(11) DEFAULT NULL,
   `Superficie_Salle` varchar(50) DEFAULT NULL,
-  `Id_EtatSalle` int(11) NOT NULL
+  `Id_EtatSalle` int(11) NOT NULL,
+  `Localisation_Salle` varchar(100) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -308,7 +314,8 @@ CREATE TABLE `type_abonnement` (
 -- Index pour la table `activite`
 --
 ALTER TABLE `activite`
-  ADD PRIMARY KEY (`Id_Act`);
+  ADD PRIMARY KEY (`Id_Act`),
+  ADD KEY `Id_Salle` (`Id_Salle`);
 
 --
 -- Index pour la table `adherent`
@@ -788,6 +795,10 @@ INSERT IGNORE INTO `parametre` (`Cle_Param`, `Valeur_Param`) VALUES
 ('avance_max_mois', 3),
 ('delai_maintenance_mois', 6),
 ('inactivite_minutes', 120);
+
+-- Contrainte de la salle d'une activité (créée après la table `salle`)
+ALTER TABLE `activite`
+  ADD CONSTRAINT `activite_ibfk_1` FOREIGN KEY (`Id_Salle`) REFERENCES `salle` (`Id_Salle`);
 
 COMMIT;
 

@@ -26,6 +26,12 @@
     </div>
 
     <div class="form-group">
+        <label for="localisation">Localisation</label>
+        <input type="text" id="localisation" name="localisation" class="form-control" maxlength="100" placeholder="ex : Rez-de-chaussée, aile nord"
+               value="<?= e(old('localisation', $editing ? $item->getLocalisation() : '')) ?>">
+    </div>
+
+    <div class="form-group">
         <label for="idEtat">État *</label>
         <select id="idEtat" name="idEtat" class="form-control" required>
             <option value="">-- Choisir --</option>

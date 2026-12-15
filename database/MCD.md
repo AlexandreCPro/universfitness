@@ -93,7 +93,7 @@ erDiagram
                            string Libelle_PrioriteMaint }
 ```
 
-Statuts : 1 Ouverte, 2 Prise en charge, 3 En attente de pièce, 4 Terminée. Priorités : 1 Basse, 2 Normale, 3 Haute, 4 Urgente. Script : `migration_maintenance.sql` (base existante) ou `univers_fitness.sql` (base neuve).
+Statuts : 1 Ouverte, 2 Prise en charge, 3 En attente de pièce, 4 Terminée. Priorités : 1 Basse, 2 Normale, 3 Haute, 4 Urgente. Script : `migrations.sql` (étape 3) (base existante) ou `univers_fitness.sql` (base neuve).
 
 ## Ajout (décembre 2026) : journal d'activité et paramètres
 
@@ -104,4 +104,38 @@ Deux tables **indépendantes** (aucune clé étrangère, aucune table existante 
 | `journal_activite` | `Id_Journal` (PK), `DateHeure_Journal`, `IdPer_Journal`, `Nom_Journal`, `Role_Journal`, `Action_Journal`, `Objet_Journal`, `Detail_Journal`, `Ip_Journal` | qui a fait quoi, quand et d'où |
 | `parametre` | `Cle_Param` (PK), `Valeur_Param` | réglages modifiables par l'administrateur |
 
-Pas de clé étrangère dans le journal : la ligne doit survivre à la suppression de la personne ou de l'objet concerné (une trace n'est pas une relation). Paramètres : `cours_performance` (8), `avance_max_mois` (3), `delai_maintenance_mois` (6), `inactivite_minutes` (120). Script : `migration_journal_parametres.sql` (base existante) ou `univers_fitness.sql` (base neuve).
+Pas de clé étrangère dans le journal : la ligne doit survivre à la suppression de la personne ou de l'objet concerné (une trace n'est pas une relation). Paramètres : `cours_performance` (8), `avance_max_mois` (3), `delai_maintenance_mois` (6), `inactivite_minutes` (120). Script : `migrations.sql` (étape 4) (base existante) ou `univers_fitness.sql` (base neuve).
+
+## Ajout (décembre 2026) : durée, salle et coach des activités
+
+Deux colonnes ajoutées à `activite` (script `migrations.sql` (étape 5) pour une base existante, `univers_fitness.sql` pour une base neuve) :
+
+| Colonne | Type | Rôle |
+|---|---|---|
+| `Duree_Act` | varchar(50), NULL | durée imposée (`45 min`, `1 h`...) ; NULL = « Libre », choisie à chaque réservation |
+| `Id_Salle` | int, NULL, clé étrangère → `salle` | salle où l'activité a lieu ; NULL = pas de salle imposée |
+
+Relation **activite (0,1) — (1,N) salle** : une activité a au plus une salle, une salle accueille plusieurs activités. Le **coach** n'ajoute rien : le lien `role_staff.Id_Act` (rôle → activité) et `employe.Id_RoleStaff` (employé → rôle) suffisent ; les coachs d'une activité sont les employés dont le rôle y est lié.
+
+## Ajout (décembre 2026) : créneaux créés par l'employé
+
+Table `creneau` modifiée (script `migrations.sql` (étape 6) pour une base existante, `univers_fitness.sql` pour une base neuve) :
+
+| Colonne | Avant | Maintenant |
+|---|---|---|
+| `Id_Res` | obligatoire (clé étrangère → `reservation`) | **facultatif** : NULL = créneau créé seul, sans réservation |
+| `Date_Cre` | n'existait pas | date du créneau seul (NULL si lié à une réservation) |
+| `Heure_Cre` | n'existait pas | heure du créneau seul |
+| `Duree_Cre` | n'existait pas | durée du créneau seul |
+
+La clé étrangère `creneau.Id_Res → reservation` est conservée. Relation **creneau (0,1) — (1,1) reservation** : un créneau a au plus une réservation ; un cours (date + heure + salle + activité) regroupe un créneau seul éventuel et les créneaux liés aux réservations des adhérents.
+
+## Ajout (décembre 2026) : localisation des salles
+
+Une colonne ajoutée à `salle` (script `migrations.sql` (étape 7) pour une base existante, `univers_fitness.sql` pour une base neuve) :
+
+| Colonne | Type | Rôle |
+|---|---|---|
+| `Localisation_Salle` | varchar(100), NULL | où se trouve la salle (« Rez-de-chaussée, aile nord ») |
+
+Les équipements par type (8 vélos, 6 tapis...) n'ajoutent rien : c'est un calcul (`GROUP BY` sur `materiel.Id_Mod` → `modele`), pas une donnée stockée.

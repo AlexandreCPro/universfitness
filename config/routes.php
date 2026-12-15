@@ -93,8 +93,11 @@ $router->get('/reservation/edit',       fn() => ReservationController::update())
 $router->patch('/reservation/update',   fn() => ReservationController::update());
 $router->delete('/reservation/destroy', fn() => ReservationController::delete());
 
-// --- Planning des créneaux (lecture seule, modèle Creneau) ---
-$router->get('/creneau', fn() => CreneauController::read());
+// --- Planning des créneaux (modèle Creneau) : l'employé peut créer ou supprimer un créneau seul ---
+$router->get('/creneau',            fn() => CreneauController::read());
+$router->get('/creneau/new',        fn() => CreneauController::create());
+$router->post('/creneau/store',     fn() => CreneauController::create());
+$router->delete('/creneau/destroy', fn() => CreneauController::delete());
 
 // --- Utilisateurs & rôles : réservé aux administrateurs ---
 $router->get('/employe',            fn() => EmployeController::read());
