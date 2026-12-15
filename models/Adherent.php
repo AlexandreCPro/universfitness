@@ -6,6 +6,14 @@ class Adherent extends Personne
     public const TABLE  = 'adherent';
     public const COL_ID = 'Num_Adh';   // = getIdPer() / getNumAdh()
 
+    // Lignes de la table statut_adherent
+    public const STATUT_ACTIF    = 1;
+    public const STATUT_EXPIRE   = 2;
+    public const STATUT_SUSPENDU = 3;
+
+    // On ne peut pas payer plus de 3 mois d'avance
+    public const MOIS_AVANCE_MAX = 3;
+
     private string $dateInsAdh;     // format MySQL AAAA-MM-JJ
     private string $dateFinAdh;     // idem, '' si pas de fin
     private int $idStatutAdh;
@@ -150,6 +158,86 @@ class Adherent extends Personne
     public function isExpire(): bool
     {
         return $this->dateFinAdh !== '' && $this->dateFinAdh < date('Y-m-d');
+    }
+
+    // ---- Abonnement : souscrire / renouveler (1 paiement = 1 mois de plus) ----
+
+    /**
+     * Date de fin d'abonnement après un nouveau paiement :
+     * on repart de la fin actuelle si elle n'est pas dépassée (le mois s'ajoute), sinon d'aujourd'hui.
+     */
+    public function prochaineFin(): string
+    {
+        $aujourdhui = date('Y-m-d');
+        $debut      = ($this->dateFinAdh > $aujourdhui) ? $this->dateFinAdh : $aujourdhui;
+
+        // +1 mois "calendaire" : le 31 janvier + 1 mois = 28 février (et pas 3 mars)
+        $d    = new DateTime($debut);
+        $jour = (int)$d->format('j');
+        $d->modify('first day of next month');
+        $d->setDate((int)$d->format('Y'), (int)$d->format('n'), min($jour, (int)$d->format('t')));
+        return $d->format('Y-m-d');
+    }
+
+    /** Raisons pour lesquelles ce paiement est refusé (tableau vide = paiement possible). */
+    public function erreursSouscription(int $idTypeAbo): array
+    {
+        $errors = [];
+
+        if (!TypeAbonnement::getById($idTypeAbo)) {
+            $errors[] = 'Formule introuvable.';
+        }
+        if ($this->idStatutAdh === self::STATUT_SUSPENDU) {
+            $errors[] = "Ce compte est suspendu : il faut passer à l'accueil.";
+        }
+        if ($this->prochaineFin() > date('Y-m-d', strtotime('+' . self::MOIS_AVANCE_MAX . ' months'))) {
+            $errors[] = "L'abonnement est déjà payé jusqu'au " . $this->getDateFinAdhFr() . " (" . self::MOIS_AVANCE_MAX . " mois d'avance maximum).";
+        }
+        return $errors;
+    }
+
+    /**
+     * Enregistre le paiement : nouvelle formule, abonnement actif, fin repoussée d'un mois.
+     * À appeler seulement si erreursSouscription() est vide. Renvoie la nouvelle date de fin.
+     */
+    public function souscrire(int $idTypeAbo): string
+    {
+        $this->setIdTypeAbo($idTypeAbo);
+        $this->setDateFinAdh($this->prochaineFin());
+        $this->setIdStatutAdh(self::STATUT_ACTIF);
+
+        $stmt = self::pdo()->prepare(
+            'UPDATE adherent SET Id_TypeAbo = :type, DateFin_Adh = :fin, Id_StatutAdh = :statut WHERE Num_Adh = :id'
+        );
+        $stmt->bindValue('type', $this->idTypeAbo, PDO::PARAM_INT);
+        $stmt->bindValue('fin', $this->dateFinAdh);
+        $stmt->bindValue('statut', $this->idStatutAdh, PDO::PARAM_INT);
+        $stmt->bindValue('id', (int)$this->idPer, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $this->dateFinAdh;
+    }
+
+    /** Passe en « Expiré » les adhérents actifs dont la date de fin est dépassée. Renvoie le nombre de lignes changées. */
+    public static function expirerAbonnements(): int
+    {
+        $stmt = self::pdo()->prepare(
+            'UPDATE adherent SET Id_StatutAdh = :expire WHERE Id_StatutAdh = :actif AND DateFin_Adh < :jour'
+        );
+        $stmt->bindValue('expire', self::STATUT_EXPIRE, PDO::PARAM_INT);
+        $stmt->bindValue('actif', self::STATUT_ACTIF, PDO::PARAM_INT);
+        $stmt->bindValue('jour', date('Y-m-d'));
+        $stmt->execute();
+        return $stmt->rowCount();
+    }
+
+    /** Jours restants avant la fin de l'abonnement (négatif si dépassé, null si pas de date de fin). */
+    public function getJoursRestants(): ?int
+    {
+        if ($this->dateFinAdh === '') {
+            return null;
+        }
+        return (int)(new DateTime(date('Y-m-d')))->diff(new DateTime($this->dateFinAdh))->format('%r%a');
     }
 
     // adherent porte directement Id_StatutAdh et Id_TypeAbo (plus de table personne)

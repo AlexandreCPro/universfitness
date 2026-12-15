@@ -7,6 +7,8 @@
         <a href="<?= url('/materiel/new') ?>" class="btn-neon">+ Nouveau matériel</a>
     </div>
 
+    <?php include VIEWS . 'partials/_onglets_materiel.php'; ?>
+
     <form method="GET" action="<?= url('/materiel') ?>" class="filtres">
         <select name="salle" class="form-control"><?= options($salles, $idSalle, 'Toutes les salles') ?></select>
         <select name="etat" class="form-control"><?= options($etats, $idEtat, 'Tous les états') ?></select>

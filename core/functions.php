@@ -20,11 +20,6 @@ function e(string $str): string
     return htmlspecialchars($str, ENT_QUOTES, 'UTF-8');
 }
 
-function truncate(string $text, int $length = 150): string
-{
-    if (mb_strlen($text) <= $length) return $text;
-    return mb_substr($text, 0, $length) . '…';
-}
 
 function url(string $path = '/'): string
 {
@@ -109,6 +104,16 @@ function badgeClass(string $libelle): string
 function utilisateur(): ?array
 {
     if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+
+    // Sans aucune action pendant 2 h, on déconnecte (un poste laissé ouvert ne reste pas connecté indéfiniment)
+    if (isset($_SESSION['user'])) {
+        if (time() - ($_SESSION['activite'] ?? time()) > 7200) {
+            unset($_SESSION['user'], $_SESSION['activite']);
+            flash('info', 'Tu as été déconnecté après 2 heures d\'inactivité.');
+            return null;
+        }
+        $_SESSION['activite'] = time();
+    }
     return $_SESSION['user'] ?? null;
 }
 
@@ -154,6 +159,7 @@ function messageSql(PDOException $e): string
     return match ($e->errorInfo[1] ?? 0) {
         1062    => 'cette valeur existe déjà.',
         1451    => 'cet élément est encore utilisé ailleurs.',
+        1644    => (string)($e->errorInfo[2] ?? 'donnée refusée par la base.'),   // message écrit dans un trigger (SIGNAL)
         default => 'erreur de base de données.',
     };
 }
@@ -175,6 +181,78 @@ function dateFr(?string $date): string
     return $date ? Adherent::sqlVersFr($date) : '';
 }
 
+
+// Date AAAA-MM-JJ => "Lundi 14 décembre" (pour le planning)
+function jourLong(string $date): string
+{
+    $jours = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+    $mois  = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+    $t     = strtotime($date);
+    return $jours[(int)date('w', $t)] . ' ' . (int)date('j', $t) . ' ' . $mois[(int)date('n', $t) - 1];
+}
+
+// "Aujourd'hui", "Demain" ou "Lundi 14 décembre"
+function jourRelatif(string $date): string
+{
+    if ($date === date('Y-m-d'))                          return "Aujourd'hui";
+    if ($date === date('Y-m-d', strtotime('+1 day')))     return 'Demain';
+    return jourLong($date);
+}
+
+// ---- Aides pour les tableaux de bord (admin et employé) ----
+
+// Largeur d'une barre en % par rapport à la plus grande valeur de la série
+function pourcent(int $valeur, array $serie): int
+{
+    $max = max($serie ?: [0]);
+    return $max > 0 ? (int)round($valeur * 100 / $max) : 0;
+}
+
+// Couleur de la barre selon l'état du matériel : 'ok' (vert), 'warn' (orange) ou 'off' (rouge)
+function classeEtat(string $libelle): string
+{
+    $l = mb_strtolower($libelle);
+    if (str_contains($l, 'dispo'))   return 'ok';
+    if (str_contains($l, 'mainten')) return 'warn';
+    return 'off';
+}
+
+// Couleur du badge selon la priorité d'une maintenance (1 Basse, 2 Normale, 3 Haute, 4 Urgente)
+function classePriorite(int $idPriorite): string
+{
+    return match (true) {
+        $idPriorite >= 4 => 'badge-off',
+        $idPriorite === 3 => 'badge-warn',
+        $idPriorite === 2 => 'badge-ok',
+        default => 'badge-neutral',
+    };
+}
+
+// ['Disponible' => 12, 'Maintenance' => 2, ...] => ['dispo' => 12, 'maint' => 2, 'hs' => 0]
+function totauxMateriel(array $materiel): array
+{
+    $t = ['dispo' => 0, 'maint' => 0, 'hs' => 0];
+    foreach ($materiel as $libelle => $nb) {
+        $classe = classeEtat((string)$libelle);
+        $t[$classe === 'ok' ? 'dispo' : ($classe === 'warn' ? 'maint' : 'hs')] += $nb;
+    }
+    return $t;
+}
+
+// Date AAAA-MM-JJ => "Lun", "Mar"...
+function jourCourt(string $date): string
+{
+    return ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'][(int)date('w', strtotime($date))];
+}
+
+// Lien "Réserver" vers le formulaire de réservation, déjà rempli avec un cours du planning (employé / admin)
+function lienReserver(array $c): string
+{
+    return url('/reservation/new') . '?' . http_build_query([
+        'idAct' => $c['Id_Act'], 'idSalle' => $c['Id_Salle'], 'date' => $c['Date_Res'],
+        'heure' => substr($c['Heure_Res'], 0, 5), 'duree' => $c['Duree_Res'],
+    ]);
+}
 
 /**
  * Champ avec autocomplétion (HTML) : un texte que l'on tape + un champ caché qui contient l'id choisi.

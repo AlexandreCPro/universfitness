@@ -26,6 +26,9 @@ erDiagram
     MODELE ||--o{ MATERIEL : "type"
     CATEGORIE ||--o{ MATERIEL : "classe"
     MARQUE ||--o{ MATERIEL : "fabrique"
+    MATERIEL ||--o{ MAINTENANCE : "fait l'objet de"
+    STATUT_MAINTENANCE ||--o{ MAINTENANCE : "a pour statut"
+    PRIORITE_MAINTENANCE ||--o{ MAINTENANCE : "a pour priorité"
 
     PERSONNE { int Id_Per PK
                string Email_Per UK
@@ -66,3 +69,28 @@ erDiagram
 - `prix_abonnement` est une table à part pour un seul prix par type : une colonne `Prix_Abo` dans `type_abonnement` suffirait, sauf si plusieurs types partagent volontairement le même tarif.
 - `reservation.Duree_Res` et `salle.Superficie_Salle` sont en texte : un nombre (minutes, m²) permettrait calculs et tris.
 - Une personne peut être à la fois adhérent et employé (rien ne l'empêche). Si ce n'est pas voulu, il faut une règle d'exclusion.
+
+
+## Ajout (décembre 2026) : maintenance du matériel
+
+Le cahier des charges demande de déclarer une panne, de suivre la demande (problème, date, priorité, statut) et de **conserver l'historique** des interventions. Le MCD n'avait aucune table pour ça : **3 tables ont été ajoutées**, rien d'autre n'a été modifié.
+
+```mermaid
+erDiagram
+    MATERIEL ||--o{ MAINTENANCE : "fait l'objet de"
+    STATUT_MAINTENANCE ||--o{ MAINTENANCE : "a pour statut"
+    PRIORITE_MAINTENANCE ||--o{ MAINTENANCE : "a pour priorité"
+    MAINTENANCE { int Id_Maint PK
+                  string Probleme_Maint
+                  date DateDemande_Maint
+                  date DateFin_Maint "nullable"
+                  int Num_Inventaire FK
+                  int Id_StatutMaint FK
+                  int Id_PrioriteMaint FK }
+    STATUT_MAINTENANCE { int Id_StatutMaint PK
+                         string Libelle_StatutMaint }
+    PRIORITE_MAINTENANCE { int Id_PrioriteMaint PK
+                           string Libelle_PrioriteMaint }
+```
+
+Statuts : 1 Ouverte, 2 Prise en charge, 3 En attente de pièce, 4 Terminée. Priorités : 1 Basse, 2 Normale, 3 Haute, 4 Urgente. Script : `migration_maintenance.sql` (base existante) ou `univers_fitness.sql` (base neuve).

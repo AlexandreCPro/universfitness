@@ -2,6 +2,8 @@
 $flashes  = pullFlash();
 $user     = utilisateur();
 $estAdmin = ($user['role'] ?? '') === 'admin';
+$estAdherent = ($user['role'] ?? '') === 'adherent';
+$avecMenu = $estAdmin || $estAdherent;   // admin et adhérent ont un menu latéral
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -15,11 +17,21 @@ $estAdmin = ($user['role'] ?? '') === 'admin';
     <link rel="stylesheet" href="<?= asset('assets/jquery-ui/jquery-ui.min.css') ?>">
     <link rel="stylesheet" href="<?= asset('assets/tabulator/tabulator_midnight.min.css') ?>">
 </head>
-<body class="<?= $estAdmin ? 'avec-sidebar' : '' ?>">
-<?php if ($estAdmin): ?>
+<body class="<?= $avecMenu ? 'avec-sidebar' : '' ?>">
+<?php if ($avecMenu): ?>
     <div class="admin-shell">
         <aside class="sidebar">
             <div class="logo"><a href="<?= url('/') ?>" class="logo-link">UNIVERS FITNESS</a></div>
+<?php if ($estAdherent): ?>
+            <p class="sb-user"><?= e($user['nom']) ?><br><span class="muted">Adhérent</span></p>
+            <nav class="sb-nav">
+                <a href="<?= url('/espace/adherent') ?>" class="sb-link <?= isActive(['/espace/adherent']) ?>">Accueil</a>
+                <a href="<?= url('/espace/planning') ?>" class="sb-link <?= isActive(['/espace/planning']) ?>">Planning des cours</a>
+                <a href="<?= url('/espace/reservations') ?>" class="sb-link <?= isActive(['/espace/reservations']) ?>">Mes réservations</a>
+                <a href="<?= url('/espace/activites') ?>" class="sb-link <?= isActive(['/espace/activites']) ?>">Activités</a>
+                <a href="<?= url('/espace/abonnement') ?>" class="sb-link <?= isActive(['/espace/abonnement', '/abonnement/choisir', '/abonnement/recu']) ?>">Mon abonnement</a>
+            </nav>
+<?php else: ?>
             <p class="sb-user"><?= e($user['nom']) ?><br><span class="muted">Administrateur</span></p>
             <nav class="sb-nav">
                 <a href="<?= url('/admin') ?>" class="sb-link <?= isActive(['/admin']) ?>">Tableau de bord</a>
@@ -28,9 +40,11 @@ $estAdmin = ($user['role'] ?? '') === 'admin';
                 <a href="<?= url('/salle') ?>" class="sb-link <?= isActive(['/salle', '/salle/show', '/salle/new', '/salle/edit']) ?>">Salles</a>
                 <a href="<?= url('/creneau') ?>" class="sb-link <?= isActive(['/creneau']) ?>">Créneaux</a>
                 <a href="<?= url('/reservation') ?>" class="sb-link <?= isActive(['/reservation', '/reservation/new', '/reservation/edit']) ?>">Réservations</a>
-                <a href="<?= url('/materiel') ?>" class="sb-link <?= isActive(['/materiel', '/materiel/show', '/materiel/new', '/materiel/edit']) ?>">Matériel</a>
+                <a href="<?= url('/materiel') ?>" class="sb-link <?= isActive(['/materiel', '/materiel/show', '/materiel/new', '/materiel/edit', '/maintenance', '/maintenance/new', '/maintenance/edit', '/marque', '/marque/edit', '/modele', '/modele/edit', '/categorie', '/categorie/edit', '/etatmat', '/etatmat/edit']) ?>">Matériel</a>
+                <a href="<?= url('/abonnement') ?>" class="sb-link <?= isActive(['/abonnement', '/abonnement/new', '/abonnement/edit']) ?>">Abonnements</a>
                 <a href="<?= url('/employe') ?>" class="sb-link <?= isActive(['/employe', '/employe/new', '/employe/edit', '/administrateur', '/administrateur/new', '/administrateur/edit', '/role', '/role/new', '/role/edit']) ?>">Utilisateurs &amp; rôles</a>
             </nav>
+<?php endif; ?>
             <form method="POST" action="<?= url('/deconnexion') ?>" class="sb-logout">
                 <?= csrfField() ?>
                 <button type="submit" class="btn-neon">Déconnexion</button>
@@ -52,12 +66,13 @@ $estAdmin = ($user['role'] ?? '') === 'admin';
         <div class="logo"><a href="<?= url('/') ?>" class="logo-link">UNIVERS FITNESS</a></div>
         <nav>
             <?php if (($user['role'] ?? '') === 'employe'): ?>
+                <a href="<?= url('/espace/employe') ?>" class="<?= isActive(['/espace/employe']) ?>">Tableau de bord</a>
                 <a href="<?= url('/adherent') ?>" class="<?= isActive(['/adherent', '/adherent/show', '/adherent/new', '/adherent/edit']) ?>">Adhérents</a>
                 <a href="<?= url('/activite') ?>" class="<?= isActive(['/activite', '/activite/new', '/activite/edit']) ?>">Activités</a>
                 <a href="<?= url('/salle') ?>" class="<?= isActive(['/salle', '/salle/show', '/salle/new', '/salle/edit']) ?>">Salles</a>
                 <a href="<?= url('/creneau') ?>" class="<?= isActive(['/creneau']) ?>">Créneaux</a>
                 <a href="<?= url('/reservation') ?>" class="<?= isActive(['/reservation', '/reservation/new', '/reservation/edit']) ?>">Réservations</a>
-                <a href="<?= url('/materiel') ?>" class="<?= isActive(['/materiel', '/materiel/show', '/materiel/new', '/materiel/edit']) ?>">Matériel</a>
+                <a href="<?= url('/materiel') ?>" class="<?= isActive(['/materiel', '/materiel/show', '/materiel/new', '/materiel/edit', '/maintenance', '/maintenance/new', '/maintenance/edit', '/marque', '/marque/edit', '/modele', '/modele/edit', '/categorie', '/categorie/edit', '/etatmat', '/etatmat/edit']) ?>">Matériel</a>
             <?php endif; ?>
         </nav>
         <?php if ($user): ?>

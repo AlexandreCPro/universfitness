@@ -1,32 +1,9 @@
 <?php
-// Largeur d'une barre en % par rapport à la plus grande valeur de la série
-function pourcent(int $valeur, array $serie): int
-{
-    $max = max($serie ?: [0]);
-    return $max > 0 ? (int)round($valeur * 100 / $max) : 0;
-}
-
-// Couleur de la barre selon l'état du matériel (vert / orange / rouge)
-function classeEtat(string $libelle): string
-{
-    $l = mb_strtolower($libelle);
-    if (str_contains($l, 'dispo'))   return 'ok';
-    if (str_contains($l, 'mainten')) return 'warn';
-    return 'off';
-}
-
-$jours = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
-
 // Totaux du matériel pour les 3 cartes
-$matDispo = 0;
-$matMaint = 0;
-$matHS    = 0;
-foreach ($materiel as $libelle => $nb) {
-    $classe = classeEtat($libelle);
-    if ($classe === 'ok')        $matDispo += $nb;
-    elseif ($classe === 'warn')  $matMaint += $nb;
-    else                         $matHS    += $nb;
-}
+$tot = totauxMateriel($materiel);
+$matDispo = $tot['dispo'];
+$matMaint = $tot['maint'];
+$matHS    = $tot['hs'];
 ?>
 <div class="container container-wide">
 
@@ -45,12 +22,15 @@ foreach ($materiel as $libelle => $nb) {
         <div class="dash-card"><span class="valeur"><?= $nbCreneaux ?></span><span class="libelle">Créneaux aujourd'hui</span></div>
         <div class="dash-card"><span class="valeur"><?= $nbActivites ?></span><span class="libelle">Activités</span><span class="detail"><?= $nbSalles ?> salle<?= $nbSalles > 1 ? 's' : '' ?></span></div>
         <div class="dash-card"><span class="valeur warn"><?= $nbFinDepassee ?></span><span class="libelle">Abonnements dépassés</span></div>
+        <div class="dash-card"><span class="valeur"><?= e(number_format($revenu, 0, ',', ' ')) ?> €</span><span class="libelle">Revenu mensuel estimé</span><span class="detail">formules des adhérents actifs</span></div>
     </section>
 
     <section class="dash-cards">
         <div class="dash-card"><span class="valeur"><?= $matDispo ?></span><span class="libelle">Matériel disponible</span></div>
         <div class="dash-card"><span class="valeur warn2"><?= $matMaint ?></span><span class="libelle">En maintenance</span></div>
         <div class="dash-card"><span class="valeur warn"><?= $matHS ?></span><span class="libelle">Hors service</span></div>
+        <div class="dash-card"><span class="valeur warn2"><?= $nbMaint ?></span><span class="libelle">Maintenances en cours</span></div>
+        <div class="dash-card"><span class="valeur"><?= $remplissage['taux'] ?> %</span><span class="libelle">Taux de remplissage</span><span class="detail">cours des 7 prochains jours</span></div>
     </section>
 
     <!-- Graphiques (simples barres en CSS, sans bibliothèque) -->
@@ -74,11 +54,14 @@ foreach ($materiel as $libelle => $nb) {
                     <div class="colonne">
                         <span class="colonne-val"><?= $nb ?></span>
                         <span class="colonne-barre" style="height: <?= $nb > 0 ? max(pourcent($nb, $resaParJour), 4) : 0 ?>%"></span>
-                        <span class="colonne-nom"><?= $jours[(int)date('w', strtotime($jour))] ?></span>
+                        <span class="colonne-nom"><?= jourCourt($jour) ?></span>
                     </div>
                 <?php endforeach; ?>
             </div>
         </div>
+
+        <?php include VIEWS . 'partials/_carte_remplissage.php'; ?>
+        <?php include VIEWS . 'partials/_carte_maintenances.php'; ?>
 
         <div class="card">
             <h3 class="card-title">Matériel par état</h3>
@@ -87,6 +70,17 @@ foreach ($materiel as $libelle => $nb) {
                 <div class="barre-ligne">
                     <span class="barre-nom"><?= e((string)$libelle) ?></span>
                     <span class="barre-piste"><span class="barre-rempli <?= classeEtat((string)$libelle) ?>" style="width: <?= pourcent($nb, $materiel) ?>%"></span></span>
+                    <span class="barre-val"><?= $nb ?></span>
+                </div>
+            <?php endforeach; ?>
+        </div>
+
+        <div class="card">
+            <h3 class="card-title">Adhérents actifs par formule</h3>
+            <?php foreach ($parFormule as $libelle => $nb): ?>
+                <div class="barre-ligne">
+                    <span class="barre-nom"><?= e((string)$libelle) ?></span>
+                    <span class="barre-piste"><span class="barre-rempli" style="width: <?= pourcent($nb, $parFormule) ?>%"></span></span>
                     <span class="barre-val"><?= $nb ?></span>
                 </div>
             <?php endforeach; ?>

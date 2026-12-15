@@ -13,9 +13,15 @@ $router->post('/deconnexion',  fn() => ConnexionController::deconnecter());
 // --- Tableau de bord administrateur (StatsController, modèle Stats) ---
 $router->get('/admin', fn() => StatsController::dashboard());
 
-// --- Pages d'accueil des autres rôles (EspaceController, à compléter plus tard) ---
-$router->get('/espace/employe',  fn() => EspaceController::employe());
+// --- Espace employé et espace adhérent (EspaceController) ---
+$router->get('/espace/employe',  fn() => StatsController::employe());   // tableau de bord de l'employé
 $router->get('/espace/adherent', fn() => EspaceController::adherent());
+$router->get('/espace/planning',     fn() => EspaceController::planning());
+$router->get('/espace/reservations', fn() => EspaceController::reservations());
+$router->get('/espace/activites',    fn() => EspaceController::activites());
+$router->get('/espace/abonnement',   fn() => EspaceController::abonnement());
+$router->post('/espace/reserver',    fn() => EspaceController::reserver());
+$router->patch('/espace/annuler',    fn() => EspaceController::annuler());
 
 // --- Adhérents (controller/AdherentController.php, modèle Adherent, vues adherent/*) ---
 $router->get('/adherent',            fn() => AdherentController::read());
@@ -48,6 +54,7 @@ $router->patch('/salle/update',   fn() => SalleController::update());
 $router->delete('/salle/destroy', fn() => SalleController::delete());
 
 // --- Matériel (MaterielController, modèle Materiel) ---
+$router->get('/materiel/recherche',  fn() => MaterielController::recherche());
 $router->get('/materiel',            fn() => MaterielController::read());
 $router->get('/materiel/show',       fn() => MaterielController::read());
 $router->get('/materiel/new',        fn() => MaterielController::create());
@@ -55,6 +62,23 @@ $router->post('/materiel/store',     fn() => MaterielController::create());
 $router->get('/materiel/edit',       fn() => MaterielController::update());
 $router->patch('/materiel/update',   fn() => MaterielController::update());
 $router->delete('/materiel/destroy', fn() => MaterielController::delete());
+
+// --- Maintenance du matériel (pas de suppression : on garde l'historique) ---
+$router->get('/maintenance',          fn() => MaintenanceController::read());
+$router->get('/maintenance/new',      fn() => MaintenanceController::create());
+$router->post('/maintenance/store',   fn() => MaintenanceController::create());
+$router->get('/maintenance/edit',     fn() => MaintenanceController::update());
+$router->patch('/maintenance/update', fn() => MaintenanceController::update());
+
+// --- Listes de référence du matériel : marques, modèles, catégories, états ---
+// Les 4 pages sont identiques (trait GestionReferentiel) : une boucle suffit pour déclarer leurs routes.
+foreach (['marque' => MarqueController::class, 'modele' => ModeleController::class, 'categorie' => CategorieController::class, 'etatmat' => EtatMaterielController::class] as $chemin => $controleur) {
+    $router->get("/$chemin",            fn() => $controleur::read());
+    $router->post("/$chemin/store",     fn() => $controleur::create());
+    $router->get("/$chemin/edit",       fn() => $controleur::update());
+    $router->patch("/$chemin/update",   fn() => $controleur::update());
+    $router->delete("/$chemin/destroy", fn() => $controleur::delete());
+}
 
 // --- Réservations (ReservationController, modèle Reservation : tables reservation + prevoit + creneau) ---
 $router->get('/reservation',            fn() => ReservationController::read());
@@ -88,3 +112,18 @@ $router->post('/role/store',     fn() => RoleController::create());
 $router->get('/role/edit',       fn() => RoleController::update());
 $router->patch('/role/update',   fn() => RoleController::update());
 $router->delete('/role/destroy', fn() => RoleController::delete());
+
+// --- Abonnements : formules (admin) + souscription / paiement simulé (AbonnementController, modèle TypeAbonnement) ---
+$router->get('/abonnement',             fn() => AbonnementController::read());
+$router->get('/abonnement/new',         fn() => AbonnementController::create());
+$router->post('/abonnement/store',      fn() => AbonnementController::create());
+$router->get('/abonnement/edit',        fn() => AbonnementController::update());
+$router->patch('/abonnement/update',    fn() => AbonnementController::update());
+$router->delete('/abonnement/destroy',  fn() => AbonnementController::delete());
+$router->get('/abonnement/choisir',     fn() => AbonnementController::choisir());
+$router->post('/abonnement/souscrire',  fn() => AbonnementController::souscrire());
+$router->get('/abonnement/recu',        fn() => AbonnementController::recu());
+
+// --- Avantages d'une formule (OffreController, modèle Offre) ---
+$router->post('/offre/store',    fn() => OffreController::create());
+$router->delete('/offre/destroy', fn() => OffreController::delete());

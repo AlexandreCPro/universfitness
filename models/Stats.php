@@ -75,6 +75,106 @@ class Stats
         );
     }
 
+    /** Matériel dont la dernière maintenance date de plus de 6 mois (ou jamais faite). */
+    public static function nbMaterielAPrevoir(): int
+    {
+        return self::compter(
+            'SELECT COUNT(*) FROM materiel WHERE DateDerniereMaintenance_Mat IS NULL OR DateDerniereMaintenance_Mat < :limite',
+            ['limite' => date('Y-m-d', strtotime('-6 months'))]
+        );
+    }
+
+    /** Les $nb équipements les plus en retard de maintenance. */
+    public static function materielAPrevoir(int $nb = 5): array
+    {
+        $stmt = self::pdo()->prepare(
+            'SELECT m.Num_Inventaire, m.Nom_Mat, s.Nom_Salle, m.DateDerniereMaintenance_Mat
+             FROM materiel m
+             LEFT JOIN salle s ON s.Id_Salle = m.Id_Salle
+             WHERE m.DateDerniereMaintenance_Mat IS NULL OR m.DateDerniereMaintenance_Mat < :limite
+             ORDER BY m.DateDerniereMaintenance_Mat, m.Num_Inventaire
+             LIMIT ' . (int)$nb
+        );
+        $stmt->execute(['limite' => date('Y-m-d', strtotime('-6 months'))]);
+        return $stmt->fetchAll();
+    }
+
+    /** Interventions de maintenance pas encore terminées. */
+    public static function nbMaintenancesEnCours(): int
+    {
+        return self::compter('SELECT COUNT(*) FROM maintenance WHERE Id_StatutMaint <> :fin', ['fin' => Maintenance::STATUT_TERMINEE]);
+    }
+
+    /** Les $nb interventions en cours les plus urgentes (équipement, salle, problème, priorité, statut, date). */
+    public static function maintenancesEnCours(int $nb = 5): array
+    {
+        $stmt = self::pdo()->prepare(
+            'SELECT mt.Id_Maint, mt.Probleme_Maint, mt.DateDemande_Maint, mt.Num_Inventaire, mt.Id_PrioriteMaint,
+                    m.Nom_Mat, s.Nom_Salle, st.Libelle_StatutMaint, p.Libelle_PrioriteMaint
+             FROM maintenance mt
+             INNER JOIN materiel m ON m.Num_Inventaire = mt.Num_Inventaire
+             LEFT JOIN salle s ON s.Id_Salle = m.Id_Salle
+             INNER JOIN statut_maintenance st ON st.Id_StatutMaint = mt.Id_StatutMaint
+             INNER JOIN priorite_maintenance p ON p.Id_PrioriteMaint = mt.Id_PrioriteMaint
+             WHERE mt.Id_StatutMaint <> :fin
+             ORDER BY mt.Id_PrioriteMaint DESC, mt.DateDemande_Maint, mt.Id_Maint
+             LIMIT ' . (int)$nb
+        );
+        $stmt->execute(['fin' => Maintenance::STATUT_TERMINEE]);
+        return $stmt->fetchAll();
+    }
+
+    /** ['Ouverte' => 1, 'Prise en charge' => 1, 'En attente de pièce' => 0] : interventions en cours par statut. */
+    public static function maintenancesParStatut(): array
+    {
+        return self::paires(
+            'SELECT st.Libelle_StatutMaint, COUNT(mt.Id_Maint)
+             FROM statut_maintenance st
+             LEFT JOIN maintenance mt ON mt.Id_StatutMaint = st.Id_StatutMaint
+             WHERE st.Id_StatutMaint <> ' . Maintenance::STATUT_TERMINEE . '
+             GROUP BY st.Id_StatutMaint, st.Libelle_StatutMaint
+             ORDER BY st.Id_StatutMaint'
+        );
+    }
+
+    /**
+     * Taux de remplissage des cours : places réservées / places disponibles, sur les cours des $jours prochains jours
+     * (aujourd'hui compris). Calcul pur : on lui passe le planning (Creneau::getPlanning), il ne touche pas à la base.
+     * Un cours sans inscrit n'existe pas (le créneau naît avec la 1re réservation) : il n'est pas compté.
+     * @return array{taux:int, inscrits:int, places:int, nbCours:int, parActivite:array<string,int>}
+     */
+    public static function tauxRemplissage(array $planning, int $jours = 7): array
+    {
+        $limite   = date('Y-m-d', strtotime('+' . ($jours - 1) . ' days'));
+        $inscrits = 0;
+        $places   = 0;
+        $nbCours  = 0;
+        $parAct   = [];   // nom activité => [inscrits, places]
+        foreach ($planning as $c) {
+            if ($c['inscrits'] < 1 || $c['Date_Res'] > $limite) {
+                continue;
+            }
+            $inscrits += $c['inscrits'];
+            $places   += $c['places'];
+            $nbCours++;
+            $parAct[$c['Nom_Act']] ??= [0, 0];
+            $parAct[$c['Nom_Act']][0] += $c['inscrits'];
+            $parAct[$c['Nom_Act']][1] += $c['places'];
+        }
+        $parActivite = [];
+        foreach ($parAct as $nom => [$i, $p]) {
+            $parActivite[$nom] = $p > 0 ? (int)round($i * 100 / $p) : 0;
+        }
+        arsort($parActivite);
+        return [
+            'taux'        => $places > 0 ? (int)round($inscrits * 100 / $places) : 0,
+            'inscrits'    => $inscrits,
+            'places'      => $places,
+            'nbCours'     => $nbCours,
+            'parActivite' => $parActivite,
+        ];
+    }
+
     /** ['Yoga' => 8, 'Zumba' => 5, ...] */
     public static function reservationsParActivite(): array
     {
@@ -85,6 +185,42 @@ class Stats
              GROUP BY a.Id_Act, a.Nom_Act
              ORDER BY COUNT(r.Id_Res) DESC, a.Nom_Act'
         );
+    }
+
+    /** Revenu mensuel estimé : somme des prix des formules des adhérents actifs. */
+    public static function revenuMensuelEstime(): float
+    {
+        $stmt = self::pdo()->prepare(
+            'SELECT COALESCE(SUM(p.Prix_Abo), 0)
+             FROM adherent a
+             JOIN type_abonnement t ON t.Id_TypeAbo = a.Id_TypeAbo
+             JOIN prix_abonnement p ON p.Id_PrixAbo = t.Id_PrixAbo
+             WHERE a.Id_StatutAdh = :actif'
+        );
+        $stmt->bindValue('actif', Adherent::STATUT_ACTIF, PDO::PARAM_INT);
+        $stmt->execute();
+        return (float)$stmt->fetchColumn();
+    }
+
+    /** Adhérents actifs par formule : ['Essentiel' => 10, 'Performance' => 25, ...] */
+    public static function adherentsParFormule(): array
+    {
+        $stmt = self::pdo()->prepare(
+            'SELECT t.Libelle_TypeAbo, COUNT(a.Num_Adh)
+             FROM type_abonnement t
+             JOIN prix_abonnement p ON p.Id_PrixAbo = t.Id_PrixAbo
+             LEFT JOIN adherent a ON a.Id_TypeAbo = t.Id_TypeAbo AND a.Id_StatutAdh = :actif
+             GROUP BY t.Id_TypeAbo, t.Libelle_TypeAbo, p.Prix_Abo
+             ORDER BY p.Prix_Abo'
+        );
+        $stmt->bindValue('actif', Adherent::STATUT_ACTIF, PDO::PARAM_INT);
+        $stmt->execute();
+
+        $resultat = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_NUM) as [$libelle, $nb]) {
+            $resultat[(string)$libelle] = (int)$nb;
+        }
+        return $resultat;
     }
 
     /** ['Actif' => 40, 'Expiré' => 5, ...] */

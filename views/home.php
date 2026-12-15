@@ -51,15 +51,6 @@ $coachs = [
     ['nom' => 'Clara Rios',   'role' => 'Mobilité & récupération',   'img' => 'clara.svg'],
 ];
 
-$tarifs = [
-    ['nom' => 'Essentiel',   'prix' => 20, 'sous' => 'Pour s\'entraîner librement.',   'populaire' => false,
-     'avantages' => ['Accès 7j/7', 'Plateaux force & cardio', 'Application UNIVERS FITNESS']],
-    ['nom' => 'Performance', 'prix' => 29, 'sous' => 'Pour progresser avec un cadre.', 'populaire' => true,
-     'avantages' => ['Tout Essentiel', '8 cours collectifs / mois', 'Bilan trimestriel']],
-    ['nom' => 'Illimité',    'prix' => 49, 'sous' => 'Pour faire de UNIVERS FITNESS votre routine.', 'populaire' => false,
-     'avantages' => ['Tout Performance', 'Cours collectifs illimités', '1 coaching individuel / mois']],
-];
-
 $faq = [
     ['q' => "Puis-je essayer avant m'inscrire ?",
      'r' => "Oui. La première séance découverte est offerte et inclut une visite du club ainsi qu'un échange avec un coach."],
@@ -210,20 +201,20 @@ $faq = [
         <span class="tag sombre">Abonnements</span>
         <h2 style="margin-bottom: 40px;">Choisissez votre rythme.<br>Nous créons l'élan.</h2>
         <div class="grille-tarifs">
-            <?php foreach ($tarifs as $t): ?>
-                <div class="tarif <?= $t['populaire'] ? 'populaire' : '' ?>">
-                    <?php if ($t['populaire']): ?><span class="badge">Le plus choisi</span><?php endif; ?>
-                    <h3><?= e($t['nom']) ?></h3>
-                    <div class="prix"><?= (int) $t['prix'] ?> €</div>
+            <?php foreach ($formules as $f): ?>
+                <?php $populaire = ($f->getId() === $plusChoisie); ?>
+                <div class="tarif <?= $populaire ? 'populaire' : '' ?>">
+                    <?php if ($populaire): ?><span class="badge">Le plus choisi</span><?php endif; ?>
+                    <h3><?= e($f->getLibelle()) ?></h3>
+                    <div class="prix"><?= e($f->getPrixAffiche()) ?></div>
                     <span class="petit">par mois · sans engagement</span>
-                    <p style="margin-top: 14px; font-size: 13px;"><?= e($t['sous']) ?></p>
                     <ul>
-                        <?php foreach ($t['avantages'] as $a): ?>
-                            <li><?= e($a) ?></li>
+                        <?php foreach ($f->getOffres() as $offre): ?>
+                            <li><?= e($offre->getLibelle()) ?></li>
                         <?php endforeach; ?>
                     </ul>
-                    <a href="/inscription?formule=<?= urlencode($t['nom']) ?>"
-                       class="btn <?= $t['populaire'] ? 'btn-blanc' : 'btn-lime' ?>">Choisir cette formule</a>
+                    <a href="<?= url('/abonnement/choisir') ?>?formule=<?= $f->getId() ?>"
+                       class="btn <?= $populaire ? 'btn-blanc' : 'btn-lime' ?>">Choisir cette formule</a>
                 </div>
             <?php endforeach; ?>
         </div>

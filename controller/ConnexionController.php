@@ -40,7 +40,15 @@ class ConnexionController
                         'role' => $role,
                         'nom'  => $personne->getNomComplet(),
                     ];
+                    Adherent::expirerAbonnements(); // met à jour les statuts des abonnements dépassés
                     flash('success', 'Bienvenue ' . $personne->getPrenomPer() . ' !');
+
+                    // Un visiteur avait cliqué sur « Choisir cette formule » avant de se connecter : on le ramène au paiement
+                    $formule = (int)($_SESSION['formule_voulue'] ?? 0);
+                    if ($role === 'adherent' && $formule > 0) {
+                        redirect('/abonnement/choisir?formule=' . $formule);
+                    }
+                    unset($_SESSION['formule_voulue']);
                     redirect(accueilRole($role));
                 }
             }
@@ -61,7 +69,7 @@ class ConnexionController
     public static function deconnecter(): void
     {
         utilisateur(); // démarre la session si besoin
-        unset($_SESSION['user']);
+        $_SESSION = [];               // on vide toute la session (utilisateur, jeton CSRF, formule choisie...)
         session_regenerate_id(true);
         flash('success', 'Tu es déconnecté.');
         redirect('/connexion');

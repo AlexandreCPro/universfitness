@@ -63,8 +63,8 @@ $v = [
 
     <div class="form-group">
         <label for="mdp">Mot de passe</label>
-        <input type="password" id="mdp" name="mdp" class="form-control" minlength="6" autocomplete="new-password"
-               <?= $editing ? 'placeholder="Laisser vide pour ne pas le changer"' : 'required placeholder="6 caractères minimum"' ?>>
+        <input type="password" id="mdp" name="mdp" class="form-control" minlength="8" autocomplete="new-password"
+               <?= $editing ? 'placeholder="Laisser vide pour ne pas le changer"' : 'required placeholder="8 caractères minimum"' ?>>
     </div>
 
     <div class="form-row">

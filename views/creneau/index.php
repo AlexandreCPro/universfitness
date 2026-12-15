@@ -29,10 +29,7 @@
                 <?php
                     $pct    = $c['places'] > 0 ? min(100, (int)round($c['inscrits'] * 100 / $c['places'])) : 0;
                     $complet = $c['inscrits'] >= $c['places'];
-                    $lien   = url('/reservation/new') . '?' . http_build_query([
-                        'idAct' => $c['Id_Act'], 'idSalle' => $c['Id_Salle'], 'date' => $c['Date_Res'],
-                        'heure' => substr($c['Heure_Res'], 0, 5), 'duree' => $c['Duree_Res'],
-                    ]);
+                    $lien   = lienReserver($c);
                 ?>
                 <tr>
                     <td><?= e(dateFr($c['Date_Res'])) ?></td>

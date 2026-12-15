@@ -4,6 +4,7 @@ class CommuneController
 {
     public static function recherche(): void
     {
+        exigerRole(['admin', 'employe']);
         header('Content-Type: application/json; charset=utf-8');
 
         $recherche = trim($_GET['q'] ?? '');

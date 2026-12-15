@@ -6,8 +6,8 @@ Application PHP (MVC léger, sans framework) + MariaDB/MySQL.
 1. Créer la base : phpMyAdmin > Importer > `database/univers_fitness.sql` (base vide).
    - Base déjà existante (ancienne structure avec une table `personne`) : la supprimer et la recréer vide avant d'importer. Il n'y a plus de table `personne` : ses champs sont dans `adherent`, `administrateur` et `employe`.
 2. Importer ensuite `database/communes.sql` (table `commune` avec les 34 868 communes + colonne `adherent.Code_Insee`), **une seule fois**, puis `database/donnees_test_reservations.sql` (rattache les réservations de démonstration à des adhérents pour les pages Réservations / Créneaux).
-3. (Base existante sans identifiants : `database/migration_login.sql`.) Importer enfin `database/donnees_test.sql` (comptes de test, activités, matériel, réservations de démonstration), **une seule fois**.
-4. Identifiants de la base : fichier `.env` (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`), puis `composer install`.
+3. (Base existante sans identifiants : `database/migration_login.sql`. Base existante avec les anciennes formules Mensuel / Trimestriel / Annuel : `database/migration_abonnements.sql`, une seule fois.) (Base existante sans la maintenance du matériel : `database/migration_maintenance.sql`, une seule fois. Une base neuve l'a déjà dans `univers_fitness.sql`.) Importer `database/triggers.sql` (trigger qui contrôle la capacité des activités, réimportable sans risque), puis `database/donnees_test.sql` (comptes de test, activités, matériel, réservations de démonstration), **une seule fois**.
+4. Identifiants de la base : fichier `.env` (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, et en développement `APP_DEBUG=true` pour afficher le détail des erreurs ; sans cette ligne, le visiteur ne voit qu'« Erreur 500 » et le détail va dans le journal d'Apache), puis `composer install`.
 5. Ouvrir `http://localhost/universfitness/public/index.php/connexion`.
 
 ## Comptes de test (à supprimer avant une vraie mise en ligne)
@@ -29,8 +29,14 @@ L'identifiant est généré automatiquement à la création d'une personne : ini
 - Règle SQL du projet : requêtes préparées partout, colonnes listées explicitement (jamais de `SELECT *`), pas de fonction qui renvoie un bout de SQL à compléter : chaque méthode du modèle contient sa requête complète.
 - Activités et salles : `models/Activite.php`, `models/Salle.php`, `controller/ActiviteController.php`, `controller/SalleController.php`, vues `views/activite/` et `views/salle/` (liste, nouveau, modification ; la fiche d'une salle montre son matériel). Accessible aux admins (menu latéral) et aux employés (barre du haut).
 - `views/adherent/` : une vue par page : liste (`index.php`), création (`new.php`), fiche (`show.php`), modification (`edit.php`), formulaire partagé `_form.php`.
+- Tableau de bord employé : `StatsController::employe()` (modèle `Stats`), vue `views/espace/employe.php`. Détail dans `ORAL.md` (§4 ter).
+- Espace adhérent : `controller/EspaceController.php`, vues `views/espace/` (accueil, planning avec réservation en 1 clic, mes réservations avec annulation, activités, mon abonnement). Détail dans `ORAL.md` (§4 bis).
+- Abonnements : `models/TypeAbonnement.php` (formule + prix + collection d'`Offre`), `models/Offre.php` (avantages), `controller/AbonnementController.php` (formules côté admin, souscription, reçu), `controller/OffreController.php`, vues `views/abonnement/`. Les formules de la page d'accueil viennent de la base. Paiement **simulé**. Détail des règles et de la sécurité dans `ORAL.md`.
+- Listes de référence du matériel (marques, modèles, catégories, états) : traits `models/Referentiel.php` et `controller/GestionReferentiel.php`, 4 petites classes + 4 petits contrôleurs, 2 vues `views/referentiel/`. Routes `/marque`, `/modele`, `/categorie`, `/etatmat`.
+- Maintenance du matériel : `models/Maintenance.php`, `controller/MaintenanceController.php`, vues `views/maintenance/` (routes `/maintenance`) ; historique sur la fiche du matériel. Taux de remplissage et maintenances en cours sur les deux tableaux de bord (`Stats::tauxRemplissage()`). Détail dans `ORAL.md` (§4 quater).
+- `ORAL.md` : guide pour expliquer le projet à l'oral (architecture, consignes du prof, sécurité, questions probables).
 - `database/MCD.md` : schéma et corrections du MCD.
-- Autocomplétion de la commune (formulaire adhérent, dès 3 lettres) : `models/Commune.php` (recherche SQL), route JSON `/commune/recherche` (`controller.php`), `public/js/autocomplete.js` (script réutilisable : même code pour les communes et les adhérents), helper PHP `champAutocomplete()` ; données dans `database/communes.sql`.
+- Autocomplétion de la commune (formulaire adhérent, dès 3 lettres) : `models/Commune.php` (recherche SQL), route JSON `/commune/recherche` (`CommuneController`), `public/js/autocomplete.js` (script réutilisable : même code pour les communes et les adhérents), helper PHP `champAutocomplete()` ; données dans `database/communes.sql`.
 
 ## Architecture (consignes du prof)
 

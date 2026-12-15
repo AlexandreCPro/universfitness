@@ -22,8 +22,10 @@ class AdherentController
                 flash('error', 'Enregistrement introuvable.');
                 redirect('/adherent');
             }
-            view('adherent/show', compact('item'));
+            $formules = TypeAbonnement::getAll(); // pour le bloc « Abonnement » de la fiche
+            view('adherent/show', compact('item', 'formules'));
         } else {
+            Adherent::expirerAbonnements();
             $items = Adherent::getAll();
             view('adherent/index', compact('items'));
         }

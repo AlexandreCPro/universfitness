@@ -281,8 +281,8 @@ abstract class Personne
 
         if ($mdp === '' && $id === null) {
             $errors[] = 'Le mot de passe est obligatoire.';
-        } elseif ($mdp !== '' && mb_strlen($mdp) < 6) {
-            $errors[] = 'Le mot de passe doit faire au moins 6 caractères.';
+        } elseif ($mdp !== '' && mb_strlen($mdp) < 8) {
+            $errors[] = 'Le mot de passe doit faire au moins 8 caractères.';
         }
 
         return $errors;

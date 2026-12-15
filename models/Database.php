@@ -25,15 +25,22 @@ class Database
         $username = $_ENV['DB_USER'];
         $password = $_ENV['DB_PASSWORD'];
 
-        $this->pdo = new PDO(
-            "mysql:host=$host;dbname=$dbname;charset=utf8mb4",
-            $username,
-            $password,
-            [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            ]
-        );
+        try {
+            $this->pdo = new PDO(
+                "mysql:host=$host;dbname=$dbname;charset=utf8mb4",
+                $username,
+                $password,
+                [
+                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                    PDO::ATTR_EMULATE_PREPARES => false,   // vraies requêtes préparées : MySQL reçoit la requête et les valeurs séparément
+                ]
+            );
+        } catch (PDOException $e) {
+            // Le message d'origine peut contenir l'identifiant de la base : on l'écrit dans le journal du serveur, pas à l'écran
+            error_log('Connexion à la base impossible : ' . $e->getMessage());
+            throw new RuntimeException('Connexion à la base de données impossible.');
+        }
     }
 
     private function __clone()

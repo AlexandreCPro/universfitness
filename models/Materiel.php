@@ -112,6 +112,40 @@ class Materiel
         return $row ? self::fromRow($row) : null;
     }
 
+    /** Collection (relation 1,N) : l'historique de maintenance de cet équipement, chargé seulement quand on le demande. */
+    public function getMaintenances(): array
+    {
+        return Maintenance::getByMateriel((int)$this->id);
+    }
+
+    /**
+     * Recherche pour l'autocomplétion (liste trop longue pour un menu déroulant) : équipements dont le nom commence par $texte.
+     * Format commun à toutes les autocomplétions : id, libelle, detail.
+     */
+    public static function rechercher(string $texte, int $limite = 10): array
+    {
+        $texte = trim(str_replace(['%', '_'], '', $texte)); // jokers LIKE retirés
+        if ($texte === '') {
+            return [];
+        }
+        $stmt = self::pdo()->prepare(
+            'SELECT m.Num_Inventaire, m.Nom_Mat, s.Nom_Salle, c.Libelle_Cat, e.Libelle_EtatMat
+             FROM materiel m
+             LEFT JOIN salle s ON s.Id_Salle = m.Id_Salle
+             LEFT JOIN categorie c ON c.Id_Cat = m.Id_Cat
+             LEFT JOIN etat_materiel e ON e.Id_EtatMat = m.Id_EtatMat
+             WHERE m.Nom_Mat LIKE :texte
+             ORDER BY m.Nom_Mat
+             LIMIT ' . $limite
+        );
+        $stmt->execute(['texte' => $texte . '%']);
+        return array_map(fn(array $r) => [
+            'id'      => (int)$r['Num_Inventaire'],
+            'libelle' => (string)$r['Nom_Mat'],
+            'detail'  => trim(($r['Nom_Salle'] ?? '') . ' · ' . ($r['Libelle_Cat'] ?? '') . ' · ' . ($r['Libelle_EtatMat'] ?? ''), ' ·'),
+        ], $stmt->fetchAll());
+    }
+
     /** Contenu d'une liste déroulante : champ = 'idSalle', 'idEtat', 'idMod', 'idCat' ou 'idMar'. */
     public static function getListe(string $champ): array
     {

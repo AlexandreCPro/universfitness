@@ -14,6 +14,16 @@ class MaterielController
         ];
     }
 
+    /** Autocomplétion (JSON) : équipements dont le nom commence par ce qui est tapé. */
+    public static function recherche(): void
+    {
+        exigerRole(['admin', 'employe']);
+        header('Content-Type: application/json; charset=utf-8');
+
+        $texte = trim($_GET['q'] ?? '');
+        echo json_encode(mb_strlen($texte) < 2 ? [] : Materiel::rechercher($texte), JSON_UNESCAPED_UNICODE);
+    }
+
     public static function read(): void
     {
         exigerRole(['admin', 'employe']);

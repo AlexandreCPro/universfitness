@@ -119,6 +119,7 @@ button.btn-delete { background: none; border: none; cursor: pointer; font-size: 
 .alert { padding: 12px 20px; border-radius: 4px; margin-bottom: 20px; border: 1px solid #333; background: var(--card-bg); }
 .alert-success { border-color: var(--neon-green); color: var(--neon-green); }
 .alert-error { border-color: #ff4444; color: #ff4444; }
+.alert-info { border-color: #4da3ff; color: #4da3ff; }
 
 /* --- Page adhérents --- */
 h2 { margin: 0; }
@@ -241,13 +242,13 @@ a.sb-link:hover { background: #141414; color: var(--neon-green); }
 .dash-card .detail { color: var(--text-gray); font-size: 0.8rem; }
 .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; margin: 20px 0; }
 
-.barre-ligne { display: grid; grid-template-columns: 110px 1fr 34px; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 0.9rem; }
+.barre-ligne { display: grid; grid-template-columns: 140px 1fr 46px; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 0.9rem; }
 .barre-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .barre-piste { background: #222; height: 10px; border-radius: 5px; overflow: hidden; }
 .barre-rempli { display: block; height: 100%; background: var(--neon-green); border-radius: 5px; }
 .barre-rempli.warn { background: #ffb347; }
 .barre-rempli.off { background: #ff6b6b; }
-.barre-val { text-align: right; color: var(--text-gray); }
+.barre-val { white-space: nowrap; text-align: right; color: var(--text-gray); }
 
 .colonnes { display: flex; align-items: stretch; gap: 10px; height: 170px; }
 .colonne { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; min-width: 0; }
@@ -272,10 +273,116 @@ a.sb-link:hover { background: #141414; color: var(--neon-green); }
 .filtres .form-control { width: auto; min-width: 150px; }
 
 /* Onglets Employés / Administrateurs / Rôles */
-.onglets { display: flex; gap: 6px; margin-bottom: 14px; }
+.onglets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.onglets-sec a { padding: 5px 12px; font-size: .9rem; }
 .onglets a { padding: 8px 16px; border-radius: 8px; color: inherit; text-decoration: none; opacity: .7; border: 1px solid transparent; }
 .onglets a:hover, .onglets a.active { opacity: 1; border-color: currentColor; }
 
 /* Petite barre de remplissage dans un tableau */
 .mini-piste { display: inline-block; width: 90px; height: 8px; vertical-align: middle; margin-right: 8px; }
 .filtres button.btn-edit { background: transparent; border: 1px solid currentColor; padding: 9px 16px; border-radius: 8px; cursor: pointer; font: inherit; font-weight: 600; }
+
+/* ============================================================
+   Espace adhérent : plus aéré, gros boutons faciles à cliquer
+   ============================================================ */
+.esp { max-width: 1100px; }
+.esp .page-head { margin-bottom: 24px; }
+.esp h2 { font-size: 1.8rem; }
+
+/* Bandeau d'alerte (abonnement terminé / bientôt terminé) */
+.esp-bandeau { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid; }
+.esp-bandeau div { display: flex; flex-direction: column; gap: 2px; }
+.esp-bandeau span { color: var(--text-gray); font-size: 0.9rem; }
+.esp-bandeau-off  { border-color: #ff6b6b; background: rgba(255, 107, 107, 0.08); }
+.esp-bandeau-warn { border-color: #ffb347; background: rgba(255, 179, 71, 0.08); }
+
+/* Carte "prochain cours" */
+.esp-hero { background: linear-gradient(135deg, #1b2208 0%, #141414 60%); border: 1px solid #2c3a0a; border-radius: 16px; padding: 28px 30px; margin-bottom: 20px; }
+.esp-etiquette { margin: 0 0 14px 0; color: var(--neon-green); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1.5px; font-weight: bold; }
+.esp-hero-corps { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+.esp-hero h3 { margin: 0 0 4px 0; font-size: 1.5rem; }
+.esp-hero p { margin: 0; }
+.esp-gros { font-size: 3.2rem; font-weight: 900; color: var(--neon-green); line-height: 1; }
+
+/* Tuiles de chiffres */
+.esp-tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.esp-tuile { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; background: var(--card-bg); border: 1px solid #222; border-radius: 12px; padding: 20px; color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; }
+.esp-tuile:hover { border-color: var(--neon-green); transform: translateY(-2px); }
+.esp-tuile-titre { color: var(--text-gray); font-size: 0.85rem; }
+.esp-tuile-val { font-size: 1.6rem; }
+.esp-tuile .barre-piste { width: 100%; }
+
+/* Cartes et lignes de réservation */
+.esp-carte { border-radius: 12px; margin-bottom: 20px; }
+.esp-carte-tete { display: flex; justify-content: space-between; align-items: baseline; }
+.esp-ligne { display: flex; align-items: center; gap: 18px; padding: 14px 0; border-bottom: 1px solid #222; }
+.esp-ligne:last-child { border-bottom: none; padding-bottom: 0; }
+.esp-heure { display: flex; flex-direction: column; min-width: 70px; }
+.esp-heure strong { font-size: 1.4rem; color: var(--neon-green); }
+.esp-heure span { font-size: 0.8rem; color: var(--text-gray); }
+.esp-info { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+/* Boutons secondaires */
+.btn-ghost { background: transparent; border: 1px solid #444; color: var(--text-white); padding: 9px 16px; border-radius: 8px; cursor: pointer; font: inherit; font-weight: 600; }
+.btn-ghost:hover { border-color: var(--neon-green); color: var(--neon-green); }
+.btn-ghost.btn-danger:hover { border-color: #ff6b6b; color: #ff6b6b; }
+.btn-plein { width: 100%; padding: 12px 20px; border-radius: 8px; }
+.btn-neon:focus-visible, .btn-ghost:focus-visible, .esp-puces a:focus-visible, .esp-tuile:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Planning */
+.esp-pastille { background: var(--card-bg); border: 1px solid #222; border-radius: 20px; padding: 8px 16px; font-size: 0.9rem; }
+.esp-pastille strong { color: var(--neon-green); }
+.esp-puces { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+.esp-puces a { padding: 8px 16px; border-radius: 20px; border: 1px solid #333; color: var(--text-white); text-decoration: none; font-size: 0.9rem; }
+.esp-puces a:hover { border-color: var(--neon-green); }
+.esp-puces a.active { background: var(--neon-green); border-color: var(--neon-green); color: #000; font-weight: bold; }
+.esp-jour { margin-bottom: 28px; }
+.esp-jour h3 { margin: 0 0 12px 0; font-size: 1.1rem; }
+.esp-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.esp-grille-large { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.esp-cours { background: var(--card-bg); border: 1px solid #222; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 6px; }
+.esp-cours.est-reserve { border-color: var(--neon-green); }
+.esp-cours h4 { margin: 4px 0 0 0; font-size: 1.1rem; }
+.esp-cours p { margin: 0; font-size: 0.9rem; }
+.esp-cours form { margin-top: 8px; }
+.esp-cours-tete { display: flex; justify-content: space-between; align-items: baseline; }
+.esp-gros-petit { font-size: 1.5rem; color: var(--neon-green); }
+.esp-jauge { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 4px; font-size: 0.85rem; }
+.esp-cours-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.esp-cours-actions form { margin: 0; }
+.esp-vide { text-align: center; padding: 40px 25px; border-radius: 12px; margin-bottom: 24px; }
+.esp-autre { border-radius: 12px; margin-top: 10px; }
+.esp-autre summary { cursor: pointer; font-weight: bold; }
+.esp-autre form { margin-top: 20px; }
+
+/* Activités et abonnement */
+.esp-activite { border-radius: 12px; }
+.esp-activite h3 { margin: 0 0 4px 0; color: var(--neon-green); }
+.esp-prix { margin: 0 0 10px 0; font-size: 1.8rem; font-weight: bold; }
+.esp-sous-titre { margin: 10px 0 8px 0; color: var(--text-gray); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; }
+.esp-avantages { margin: 0 0 20px 0; padding-left: 20px; line-height: 1.8; }
+.table-defile { overflow-x: auto; }
+
+@media (max-width: 900px) {
+    .esp-gros { font-size: 2.4rem; }
+    .esp-ligne { flex-wrap: wrap; }
+    .esp .container, .esp { margin-top: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .esp-tuile { transition: none; }
+    .esp-tuile:hover { transform: none; }
+}
+
+/* Téléphone : ligne 1 = logo + Déconnexion, ligne 2 = menu qu'on fait défiler */
+@media (max-width: 900px) {
+    .sidebar { flex-wrap: wrap; padding: 12px 14px; gap: 8px; }
+    .sidebar .logo { order: 1; font-size: 1rem; white-space: nowrap; flex: 1; }
+    .sb-logout { order: 2; }
+    .sb-nav { order: 3; flex: 1 1 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+    .sb-link { white-space: nowrap; padding: 10px 12px; }
+    .sb-logout .btn-neon { width: auto; padding: 9px 12px; font-size: 0.75rem; white-space: nowrap; }
+}
+.ligne-passee { opacity: .55; }
+a.btn-ghost { display: inline-block; text-decoration: none; }
+.actions-tete { align-items: center; }
+.navbar nav a { white-space: nowrap; margin: 0 11px; }

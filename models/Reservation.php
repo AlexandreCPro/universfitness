@@ -59,6 +59,20 @@ class Reservation
     public function setDuree(string $duree): void { $this->duree = $duree; }
     public function setIdStatut(int $idStatut): void { $this->idStatut = $idStatut; }
 
+    // ---- Aide : la réservation est-elle encore à venir ? ----
+
+    /** Moment du début du cours (timestamp), pour comparer avec l'heure actuelle. */
+    public function getDebut(): int
+    {
+        return strtotime($this->date . ' ' . $this->heure);
+    }
+
+    /** Réservée (pas annulée) et pas encore commencée : c'est la seule qu'on peut annuler. */
+    public function estAVenir(): bool
+    {
+        return $this->idStatut === self::STATUT_RESERVEE && $this->getDebut() >= time();
+    }
+
     // ---- Lecture ----
 
     /** @return Reservation[]  Filtres facultatifs : statut (0 = tous) et date exacte ('' = toutes). */
@@ -126,6 +140,30 @@ class Reservation
         return array_map(fn(array $row) => self::fromRow($row), $stmt->fetchAll());
     }
 
+    /**
+     * Nombre de cours (réservations non annulées) d'un adhérent dans le mois de $date.
+     * $idResExclue : la réservation en cours de modification, qu'on ne doit pas compter deux fois (0 à la création).
+     */
+    public static function compterDuMois(int $idAdh, string $date, int $idResExclue = 0): int
+    {
+        $stmt = self::pdo()->prepare(
+            'SELECT COUNT(*)
+             FROM prevoit p
+             JOIN reservation r ON r.Id_Res = p.Id_Res
+             WHERE p.Num_Adh = :adh
+               AND r.Date_Res BETWEEN :debut AND :fin
+               AND r.Id_StatutRes <> :annulee
+               AND r.Id_Res <> :exclue'
+        );
+        $stmt->bindValue('adh', $idAdh, PDO::PARAM_INT);
+        $stmt->bindValue('debut', date('Y-m-01', strtotime($date)));
+        $stmt->bindValue('fin', date('Y-m-t', strtotime($date)));
+        $stmt->bindValue('annulee', self::STATUT_ANNULEE, PDO::PARAM_INT);
+        $stmt->bindValue('exclue', $idResExclue, PDO::PARAM_INT);
+        $stmt->execute();
+        return (int)$stmt->fetchColumn();
+    }
+
     public static function getStatuts(): array
     {
         return self::pdo()->query('SELECT Id_StatutRes AS id, Libelle_StatutRes AS libelle FROM statut_reservation ORDER BY Id_StatutRes')->fetchAll();
@@ -168,6 +206,20 @@ class Reservation
             $pdo->rollBack();
             throw $e;
         }
+    }
+
+    /** Annulation : on garde la ligne (historique), on change juste le statut. */
+    public function annuler(): bool
+    {
+        $stmt = self::pdo()->prepare(
+            'UPDATE reservation SET Id_StatutRes = :annulee WHERE Id_Res = :id AND Id_StatutRes = :reservee'
+        );
+        $stmt->bindValue('annulee', self::STATUT_ANNULEE, PDO::PARAM_INT);
+        $stmt->bindValue('reservee', self::STATUT_RESERVEE, PDO::PARAM_INT);
+        $stmt->bindValue('id', (int)$this->id, PDO::PARAM_INT);
+        $stmt->execute();
+        $this->idStatut = self::STATUT_ANNULEE;
+        return $stmt->rowCount() === 1;
     }
 
     public function delete(): bool
@@ -247,7 +299,7 @@ class Reservation
         $statut  = $id === null ? self::STATUT_RESERVEE : (int)($data['idStatut'] ?? 0);
 
         // 1) Les champs eux-mêmes
-        $stmt = $pdo->prepare('SELECT Id_StatutAdh, DateFin_Adh FROM adherent WHERE Num_Adh = :id');
+        $stmt = $pdo->prepare('SELECT Id_StatutAdh, DateFin_Adh, Id_TypeAbo FROM adherent WHERE Num_Adh = :id');
         $stmt->execute(['id' => $idAdh]);
         $adh = $stmt->fetch();
         if (!$adh) {
@@ -303,6 +355,15 @@ class Reservation
 
         // Une réservation annulée ne bloque rien : pas besoin de vérifier salle / places
         if ($statut === self::STATUT_ANNULEE) {
+            return $errors;
+        }
+
+        // 3) Quota de cours de la formule (Essentiel : aucun, Performance : 8 par mois, Illimité : sans limite)
+        $quota = TypeAbonnement::COURS_PAR_MOIS[(int)$adh['Id_TypeAbo']] ?? null;
+        if ($quota !== null && self::compterDuMois($idAdh, $date, $id ?? 0) >= $quota) {
+            $errors[] = $quota === 0
+                ? "La formule de cet adhérent ne comprend pas de cours collectifs : il doit passer à une formule supérieure."
+                : "Quota atteint : la formule de cet adhérent comprend $quota cours par mois.";
             return $errors;
         }
 

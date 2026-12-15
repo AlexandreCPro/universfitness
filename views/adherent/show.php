@@ -19,6 +19,25 @@
             <dt>Fin d'abonnement</dt><dd class="<?= $item->isExpire() ? 'txt-off' : '' ?>"><?= e($item->getDateFinAdhFr()) ?: '—' ?><?= $item->isExpire() ? ' (dépassée)' : '' ?></dd>
         </dl>
 
+        <!-- Abonnement : le personnel encaisse (paiement simulé) et prolonge d'un mois -->
+        <h4 class="card-title" style="margin-top:24px">Abonnement</h4>
+        <form method="POST" action="<?= url('/abonnement/souscrire') ?>" class="form">
+            <?= csrfField() ?>
+            <input type="hidden" name="idAdh" value="<?= $item->getNumAdh() ?>">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="idTypeAbo">Formule</label>
+                    <select id="idTypeAbo" name="idTypeAbo" class="form-control" required>
+                        <?= options(array_map(fn($f) => ['id' => $f->getId(), 'libelle' => $f->getLibelle() . ' · ' . $f->getPrixAffiche()], $formules), $item->getIdTypeAbo()) ?>
+                    </select>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn-neon">Encaisser et prolonger d'un mois</button>
+                <span class="muted">Paiement simulé · nouvelle fin : <?= e(Adherent::sqlVersFr($item->prochaineFin())) ?></span>
+            </div>
+        </form>
+
         <h4 class="card-title" style="margin-top:24px">Réservations (<?= $item->getNbReservations() ?>)</h4>
         <?php if ($item->getNbReservations() === 0): ?>
             <p class="muted">Aucune réservation pour cet adhérent.</p>
