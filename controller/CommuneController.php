@@ -4,7 +4,7 @@ class CommuneController
 {
     public static function recherche(): void
     {
-        exigerRole(['admin', 'employe']);
+        exigerRole(['admin', 'employe', 'adherent']); // l'adhérent choisit sa commune dans son profil
         header('Content-Type: application/json; charset=utf-8');
 
         $recherche = trim($_GET['q'] ?? '');

@@ -5,16 +5,16 @@ $flashes = pullFlash();
 <body>
 <style>
     .connexion-wrap { min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 100px 20px 40px; }
-    .connexion-card { width: 100%; max-width: 400px; background: var(--noir2); border: 1px solid #2a2a2a; border-radius: 6px; padding: 34px; }
+    .connexion-card { width: 100%; max-width: 400px; background: var(--noir2); border: 1px solid var(--bordure); border-radius: 6px; padding: 34px; }
     .connexion-card h1 { font-size: 26px; margin-bottom: 6px; }
     .connexion-card .petit { display: block; margin-bottom: 24px; }
     .connexion-card label { display: block; font-size: 12px; color: var(--gris); margin: 14px 0 6px; }
-    .connexion-card input { width: 100%; padding: 12px; background: #0f0f0f; border: 1px solid #333; color: #fff; border-radius: 4px; font: inherit; }
-    .connexion-card input:focus { outline: none; border-color: var(--lime); }
+    .connexion-card input { width: 100%; padding: 12px; background: var(--champ); border: 1px solid var(--bordure-champ); color: var(--texte); border-radius: 4px; font: inherit; }
+    .connexion-card input:focus { outline: none; border-color: var(--accent); }
     .connexion-card .btn { width: 100%; margin-top: 22px; }
-    .msg { padding: 10px 14px; border-radius: 4px; margin-bottom: 14px; font-size: 14px; border: 1px solid #333; }
-    .msg-error { border-color: #ff4444; color: #ff6b6b; }
-    .msg-success { border-color: var(--lime); color: var(--lime); }
+    .msg { padding: 10px 14px; border-radius: 4px; margin-bottom: 14px; font-size: 14px; border: 1px solid var(--bordure-champ); }
+    .msg-error { border-color: #ff4444; color: #d93636; }
+    .msg-success { border-color: var(--accent); color: var(--accent); }
 </style>
 
 <div class="connexion-wrap">

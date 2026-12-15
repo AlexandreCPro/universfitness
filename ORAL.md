@@ -320,6 +320,25 @@ $erreurs = $adh->erreursSouscription($idType);                       // le prix 
 - La fiche garde en dessous le **détail pièce par pièce** (numéro d'inventaire et état), utile pour retrouver une machine précise.
 - **Sécurité** : la localisation est validée (100 caractères maximum), enregistrée par requête préparée, affichée avec `e()` (une balise `<script>` saisie est affichée telle quelle, pas exécutée).
 
+## 4 nonies. Mode clair / sombre et profil de l'adhérent
+
+### Mode clair / sombre dans tous les espaces
+- **Principe** : toutes les couleurs de `public/css/style.css` sont des **variables CSS** (`--bg-dark`, `--card-bg`, `--accent`, `--text-white`...) définies dans `:root` (sombre, par défaut). Le bloc `html[data-theme="light"]` ne fait que **redéfinir ces variables** : aucune page n'a de couleur écrite en dur, donc une seule feuille de style pour les deux thèmes.
+- **Interrupteur** : `views/partials/_theme_switch.php` (inclus dans le menu admin/adhérent et dans la barre de l'employé) + `public/js/theme.js`, qui lit/écrit `localStorage['theme']` et pose `data-theme` sur `<html>`. Le script est dans le `<head>` pour éviter le « flash » de mauvaise couleur au chargement. Le choix est le même sur le site public et dans les espaces.
+- **Tabulator** (tableau des adhérents) : son thème « midnight » est chargé après notre CSS, donc on le surcharge avec des sélecteurs plus précis (`html .tabulator ...`) qui utilisent nos variables.
+- **Limite** : le choix est mémorisé par navigateur (pas dans la base).
+
+### Mon profil (`/espace/profil`) : l'adhérent modifie ses informations
+- **Deux formulaires séparés** : « Mes informations » (nom, prénom, email, téléphone, commune, identifiant) et « Mot de passe ».
+- **Sécurité** : l'id de l'adhérent vient **toujours de la session** (jamais du formulaire) → impossible de modifier le compte d'un autre (IDOR). Le `UPDATE` de `Adherent::modifierProfil()` ne touche **que les colonnes personnelles** : même si on ajoute `idStatut`, `dateFin` ou `idTypeAbo` dans la requête, ils sont ignorés (protection contre l'affectation de masse). CSRF, requêtes préparées, sortie échappée comme partout.
+- **Validation** : on réutilise `Personne::errors()` (nom, prénom, email unique sur les 3 tables, téléphone) + identifiant `[a-z0-9._-]{3,30}` unique sur les 3 tables + commune choisie dans la liste.
+- **Mot de passe** : l'ancien est exigé (`password_verify`), 8 caractères minimum, confirmation identique, différent de l'ancien. Stocké avec `password_hash`. `session_regenerate_id(true)` après le changement. On n'utilise pas `refuser()` ici pour ne pas garder les mots de passe dans la session, et le journal ne les contient jamais.
+- **Question probable** : « Pourquoi l'adhérent ne peut pas changer son abonnement ou son statut ici ? » → ce sont des données de gestion (paiement, suspension) : elles passent par le paiement ou par l'équipe.
+
+### Images de la page d'accueil
+- Photos des coachs (`lina.jpg`, `mehdi.jpg`, `clara.jpg`), fond du hero (`hero.jpg`) et fond du planning (`planning.jpg`) dans `public/assets/img/`. Elles sont **générées par IA** (ChatGPT) : à dire honnêtement si on te le demande. Les coachs de la page d'accueil sont des **profils d'illustration**, distincts des comptes employés de la base.
+- Les URLs d'images passent par `asset()` pour fonctionner aussi quand le site n'est pas à la racine du serveur (ex. `localhost/sport_test/public`).
+
 ## 5. Sécurité : attaque → protection → où
 
 | Attaque | Comment le site s'en protège | Où |

@@ -197,4 +197,66 @@ class EspaceController
         flash('success', 'Réservation annulée.');
         redirect(self::retour());
     }
+
+    // ---------- Mon profil ----------
+
+    public static function profil(): void
+    {
+        $adh = self::adherentConnecte();
+        view('espace/profil', ['adh' => $adh]);
+    }
+
+    /** Modifier ses informations : l'id vient de la session, jamais du formulaire. */
+    public static function modifierProfil(): void
+    {
+        $adh = self::adherentConnecte();
+        $id  = (int)$adh->getNumAdh();
+
+        $data = [
+            'nom'       => $_POST['nom']       ?? '',
+            'prenom'    => $_POST['prenom']    ?? '',
+            'email'     => $_POST['email']     ?? '',
+            'tel'       => $_POST['tel']       ?? '',
+            'login'     => mb_strtolower(trim($_POST['login'] ?? '')),
+            'commune'   => $_POST['commune']   ?? '',
+            'codeInsee' => $_POST['codeInsee'] ?? '',
+        ];
+
+        $errors = Adherent::erreursProfil($data, $id);
+        if ($errors) {
+            refuser($errors, '/espace/profil');
+        }
+
+        try {
+            Adherent::modifierProfil($data, $id);
+        } catch (PDOException $e) {
+            refuser(['Impossible d\'enregistrer : ' . messageSql($e)], '/espace/profil');
+        }
+
+        // Le nom affiché dans le menu vient de la session : on le met à jour
+        $_SESSION['user']['nom'] = trim($data['prenom'] . ' ' . $data['nom']);
+        flash('success', 'Tes informations ont été mises à jour.');
+        redirect('/espace/profil');
+    }
+
+    /** Changer son mot de passe (l'ancien est demandé). Le journal ne contient jamais de mot de passe. */
+    public static function modifierMotDePasse(): void
+    {
+        $adh = self::adherentConnecte();
+
+        $errors = $adh->erreursMotDePasse($_POST);
+        if ($errors) {
+            Journal::ecrire('Échec changement de mot de passe', 'profil');
+            // pas de refuser() ici : il garderait la saisie (donc les mots de passe) en session
+            foreach ($errors as $message) {
+                flash('error', $message);
+            }
+            redirect('/espace/profil');
+        }
+
+        $adh->changerMotDePasse((string)$_POST['mdp_nouveau']);
+        session_regenerate_id(true); // nouvelle session après un changement de mot de passe
+        flash('success', 'Ton mot de passe a été modifié.');
+        redirect('/espace/profil');
+    }
 }

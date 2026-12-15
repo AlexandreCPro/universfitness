@@ -46,9 +46,9 @@ $planning = [
 ];
 
 $coachs = [
-    ['nom' => 'Lina Morel',   'role' => 'Conditioning & endurance', 'img' => 'lina.svg'],
-    ['nom' => 'Mehdi Khelifi', 'role' => 'Force & haltérophilie',    'img' => 'mehdi.svg'],
-    ['nom' => 'Clara Rios',   'role' => 'Mobilité & récupération',   'img' => 'clara.svg'],
+    ['nom' => 'Lina Morel',   'role' => 'Conditioning & endurance', 'img' => 'lina.jpg'],
+    ['nom' => 'Mehdi Khelifi', 'role' => 'Force & haltérophilie',    'img' => 'mehdi.jpg'],
+    ['nom' => 'Clara Rios',   'role' => 'Mobilité & récupération',   'img' => 'clara.jpg'],
 ];
 
 $faq = [
@@ -68,7 +68,7 @@ $faq = [
 <!-- ============ HERO ============ -->
 <div class="hero">
     <div class="container">
-        <small style="color: var(--lime); font-weight: 800;">PARIS · RÉPUBLIQUE</small>
+        <small style="color: var(--accent); font-weight: 800;">PARIS · RÉPUBLIQUE</small>
         <h1>Plus fort. à<br>votre façon.</h1>
         <p>Un espace d'entraînement exigeant, des coachs présents et une méthode conçue pour progresser durablement.</p>
         <a href="/essai" class="btn btn-lime">Réserver un essai</a>

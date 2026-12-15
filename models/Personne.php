@@ -221,6 +221,12 @@ abstract class Personne
         return self::valeurPrise('Email_Per', $email, $id);
     }
 
+    /** L'identifiant de connexion doit lui aussi être unique sur les 3 tables. */
+    protected static function loginPris(string $login, ?int $id): bool
+    {
+        return self::valeurPrise('Login_Per', $login, $id);
+    }
+
     /**
      * Identifiant de connexion automatique : initiale du prénom + nom, en minuscules, sans accents
      * ni espaces ("Jean Dupont" => "jdupont"). S'il existe déjà (dans l'une des 3 tables) : jdupont2, jdupont3...

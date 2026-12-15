@@ -16,6 +16,8 @@ $avecMenu = $estAdmin || $estAdherent;   // admin et adhérent ont un menu laté
     <!-- Styles jQuery UI et Tabulator -->
     <link rel="stylesheet" href="<?= asset('assets/jquery-ui/jquery-ui.min.css') ?>">
     <link rel="stylesheet" href="<?= asset('assets/tabulator/tabulator_midnight.min.css') ?>">
+    <!-- Thème clair / sombre : chargé ici pour appliquer le choix AVANT l'affichage (pas de flash) -->
+    <script src="<?= asset('js/theme.js') ?>"></script>
 </head>
 <body class="<?= $avecMenu ? 'avec-sidebar' : '' ?>">
 <?php if ($avecMenu): ?>
@@ -30,6 +32,7 @@ $avecMenu = $estAdmin || $estAdherent;   // admin et adhérent ont un menu laté
                 <a href="<?= url('/espace/reservations') ?>" class="sb-link <?= isActive(['/espace/reservations']) ?>">Mes réservations</a>
                 <a href="<?= url('/espace/activites') ?>" class="sb-link <?= isActive(['/espace/activites']) ?>">Activités</a>
                 <a href="<?= url('/espace/abonnement') ?>" class="sb-link <?= isActive(['/espace/abonnement', '/abonnement/choisir', '/abonnement/recu']) ?>">Mon abonnement</a>
+                <a href="<?= url('/espace/profil') ?>" class="sb-link <?= isActive(['/espace/profil']) ?>">Mon profil</a>
             </nav>
 <?php else: ?>
             <p class="sb-user"><?= e($user['nom']) ?><br><span class="muted">Administrateur</span></p>
@@ -47,10 +50,13 @@ $avecMenu = $estAdmin || $estAdherent;   // admin et adhérent ont un menu laté
                 <a href="<?= url('/employe') ?>" class="sb-link <?= isActive(['/employe', '/employe/new', '/employe/edit', '/administrateur', '/administrateur/new', '/administrateur/edit', '/role', '/role/new', '/role/edit']) ?>">Utilisateurs &amp; rôles</a>
             </nav>
 <?php endif; ?>
-            <form method="POST" action="<?= url('/deconnexion') ?>" class="sb-logout">
-                <?= csrfField() ?>
-                <button type="submit" class="btn-neon">Déconnexion</button>
-            </form>
+            <div class="sb-actions">
+                <?php include VIEWS . 'partials/_theme_switch.php'; ?>
+                <form method="POST" action="<?= url('/deconnexion') ?>" class="sb-logout">
+                    <?= csrfField() ?>
+                    <button type="submit" class="btn-neon">Déconnexion</button>
+                </form>
+            </div>
         </aside>
         <main class="admin-main">
             <?php if ($flashes): ?>
@@ -77,14 +83,17 @@ $avecMenu = $estAdmin || $estAdherent;   // admin et adhérent ont un menu laté
                 <a href="<?= url('/materiel') ?>" class="<?= isActive(['/materiel', '/materiel/show', '/materiel/new', '/materiel/edit', '/maintenance', '/maintenance/new', '/maintenance/edit', '/marque', '/marque/edit', '/modele', '/modele/edit', '/categorie', '/categorie/edit', '/etatmat', '/etatmat/edit']) ?>">Matériel</a>
             <?php endif; ?>
         </nav>
-        <?php if ($user): ?>
-            <form method="POST" action="<?= url('/deconnexion') ?>" class="inline-form">
-                <?= csrfField() ?>
-                <button type="submit" class="btn-neon">Déconnexion</button>
-            </form>
-        <?php else: ?>
-            <a href="<?= url('/connexion') ?>" class="btn-neon">Connexion</a>
-        <?php endif; ?>
+        <div class="navbar-actions">
+            <?php include VIEWS . 'partials/_theme_switch.php'; ?>
+            <?php if ($user): ?>
+                <form method="POST" action="<?= url('/deconnexion') ?>" class="inline-form">
+                    <?= csrfField() ?>
+                    <button type="submit" class="btn-neon">Déconnexion</button>
+                </form>
+            <?php else: ?>
+                <a href="<?= url('/connexion') ?>" class="btn-neon">Connexion</a>
+            <?php endif; ?>
+        </div>
     </header>
     <main>
         <?php if ($flashes): ?>

@@ -414,6 +414,84 @@ class Adherent extends Personne
         );
     }
 
+    // ---------- Profil modifiable par l'adhérent lui-même ----------
+    // Seules ces colonnes sont modifiables depuis l'espace adhérent : nom, prénom, email, téléphone,
+    // commune et identifiant. Le statut, l'abonnement et les dates restent réservés à l'équipe.
+
+    /** Erreurs du formulaire « Mes informations » (tableau vide = valide). $id = l'adhérent connecté. */
+    public static function erreursProfil(array $data, int $id): array
+    {
+        $data['mdp'] = '';                          // le mot de passe a son propre formulaire
+        $errors = parent::errors($data, $id);        // nom, prénom, email (unique), téléphone
+
+        $login = trim($data['login'] ?? '');
+        if (!preg_match('/^[a-z0-9._-]{3,30}$/', $login)) {
+            $errors[] = "L'identifiant doit faire 3 à 30 caractères : minuscules, chiffres, point, tiret ou underscore.";
+        } elseif (static::loginPris($login, $id)) {
+            $errors[] = 'Cet identifiant est déjà pris, choisis-en un autre.';
+        }
+
+        $communeTxt = trim($data['commune'] ?? '');
+        $codeInsee  = trim($data['codeInsee'] ?? '');
+        if ($communeTxt !== '' && $codeInsee === '') {
+            $errors[] = 'Choisis la commune dans la liste proposée.';
+        } elseif ($codeInsee !== '' && !Commune::existe($codeInsee)) {
+            $errors[] = "Cette commune n'existe pas.";
+        }
+
+        return $errors;
+    }
+
+    /** Enregistre le profil : UPDATE limité aux colonnes personnelles (jamais statut, abonnement ni dates). */
+    public static function modifierProfil(array $data, int $id): bool
+    {
+        $stmt = self::pdo()->prepare(
+            'UPDATE adherent
+             SET Nom_Per = :nom, Prenom_Per = :prenom, Email_Per = :email, Tel_Per = :tel,
+                 Login_Per = :login, Code_Insee = :insee
+             WHERE Num_Adh = :id'
+        );
+        $email = trim($data['email'] ?? '');
+        $tel   = trim($data['tel'] ?? '');
+        $insee = trim($data['codeInsee'] ?? '');
+        return $stmt->execute([
+            'nom'    => trim($data['nom']),
+            'prenom' => trim($data['prenom']),
+            'email'  => $email !== '' ? $email : null,
+            'tel'    => $tel !== '' ? $tel : null,
+            'login'  => trim($data['login']),
+            'insee'  => $insee !== '' ? $insee : null,
+            'id'     => $id,
+        ]);
+    }
+
+    /** Erreurs du changement de mot de passe : l'ancien est exigé (au cas où quelqu'un utiliserait une session ouverte). */
+    public function erreursMotDePasse(array $data): array
+    {
+        $errors  = [];
+        $actuel  = (string)($data['mdp_actuel'] ?? '');
+        $nouveau = (string)($data['mdp_nouveau'] ?? '');
+        $confirm = (string)($data['mdp_confirm'] ?? '');
+
+        if (!$this->verifierMotDePasse($actuel)) {
+            $errors[] = 'Le mot de passe actuel est incorrect.';
+        }
+        if (mb_strlen($nouveau) < 8) {
+            $errors[] = 'Le nouveau mot de passe doit faire au moins 8 caractères.';
+        } elseif ($nouveau !== $confirm) {
+            $errors[] = 'La confirmation ne correspond pas au nouveau mot de passe.';
+        } elseif ($nouveau === $actuel) {
+            $errors[] = "Le nouveau mot de passe doit être différent de l'ancien.";
+        }
+        return $errors;
+    }
+
+    public function changerMotDePasse(string $nouveau): bool
+    {
+        $stmt = self::pdo()->prepare('UPDATE adherent SET mdp_personne = :hash WHERE Num_Adh = :id');
+        return $stmt->execute(['hash' => password_hash($nouveau, PASSWORD_DEFAULT), 'id' => $this->idPer]);
+    }
+
     // "13-10-2026" (formulaire) => "2026-10-13" (MySQL), ou null si la date est invalide
     private static function frVersSql(string $date): ?string
     {

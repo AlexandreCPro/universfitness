@@ -20,6 +20,9 @@ $router->get('/espace/planning',     fn() => EspaceController::planning());
 $router->get('/espace/reservations', fn() => EspaceController::reservations());
 $router->get('/espace/activites',    fn() => EspaceController::activites());
 $router->get('/espace/abonnement',   fn() => EspaceController::abonnement());
+$router->get('/espace/profil',        fn() => EspaceController::profil());
+$router->patch('/espace/profil',      fn() => EspaceController::modifierProfil());
+$router->patch('/espace/profil/mdp',  fn() => EspaceController::modifierMotDePasse());
 $router->post('/espace/reserver',    fn() => EspaceController::reserver());
 $router->patch('/espace/annuler',    fn() => EspaceController::annuler());
 
